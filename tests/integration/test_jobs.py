@@ -53,6 +53,7 @@ def test_job_repository_retry_backoff():
     from backend.repository.db import Database
 
     import tempfile
+    import time
 
     settings = Settings.from_env().with_overrides(data_dir=Path(tempfile.mkdtemp()))
     db = Database(settings.db_path)
@@ -63,6 +64,7 @@ def test_job_repository_retry_backoff():
     assert claimed is not None
     status = jobs.fail_or_retry(job.id, "boom", base_delay=0.01)
     assert status == "QUEUED"
+    time.sleep(0.05)
     claimed = jobs.claim_next()
     assert claimed is not None
     status = jobs.fail_or_retry(job.id, "boom again", base_delay=0.01)
