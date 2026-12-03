@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}视频库 · {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">视频库</p>
+    <h1>本地视频与索引状态</h1>
+    <p class="lede">上传、观察处理进度、查看自动标注的概念，并管理已建立的索引。</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" id="open-upload-2" type="button">导入视频</button>
+  </div>
+</section>
+
+<section class="toolbar">
+  <label class="search-mini">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path>
+    </svg>
+    <input id="library-q" type="search" placeholder="按标题筛选" maxlength="80">
+  </label>
+  <select id="status-filter" aria-label="按状态筛选">
+    <option value="">全部状态</option>
+    <option value="READY">可检索</option>
+    <option value="PROCESSING">处理中</option>
+    <option value="QUEUED">排队中</option>
+    <option value="FAILED">失败</option>
+  </select>
+  <span class="toolbar-spacer"></span>
+  <span class="muted" id="library-count">—</span>
+</section>
+
+<section class="active-jobs" id="active-jobs" hidden>
+  <h2>正在处理</h2>
+  <ul class="job-list" id="job-list"></ul>
+</section>
+
+<section class="grid" id="library-grid" aria-live="polite"></section>
+
+<div class="state" id="library-empty" hidden>
+  <p>视频库还是空的。</p>
+  <p class="muted">点击“导入视频”，或把视频拖进上传框。</p>
+</div>
+
+<dialog id="tag-dialog" class="dialog dialog-wide">
+  <form method="dialog" class="dialog-head">
+    <h2>编辑人工标签</h2>
+    <button class="icon-btn" value="cancel" aria-label="关闭" type="submit">×</button>
+  </form>
+  <div class="dialog-body">
+    <p class="hint">人工标签会立即参与检索排序；清空则恢复为自动标签。它不会改变视频文件。</p>
+    <input id="tag-filter" class="tag-filter" type="search" placeholder="筛选概念，例如 羽毛 / beach" maxlength="40">
+    <div class="tag-picker" id="tag-picker"></div>
+    <div class="dialog-actions">
+      <span class="muted" id="tag-current"></span>
+      <button class="btn btn-primary" id="tag-save" type="button">保存标签</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="library-player" class="dialog dialog-wide">
+  <form method="dialog" class="dialog-head">
+    <h2 id="library-player-title">播放</h2>
+    <button class="icon-btn" value="cancel" aria-label="关闭" type="submit">×</button>
+  </form>
+  <div class="dialog-body">
+    <video id="library-video" controls preload="metadata" playsinline></video>
+    <div class="chips" id="library-player-concepts"></div>
+    <div id="library-transcript" class="transcript" hidden></div>
+    <h3 class="section-title">相似视频</h3>
+    <div class="similar-strip" id="library-similar" aria-live="polite"></div>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/library.js" defer></script>
+{% endblock %}

@@ -1,0 +1,191 @@
+[
+  {
+    "file": "data/external/bilibili/badminton/BV196421G7qV_学习一下高手的高远球对拉.mp4",
+    "concept": "badminton",
+    "query": "打羽毛球",
+    "video_id": "vid_e4108b118fdd",
+    "job": "DONE",
+    "duration_s": 56.07,
+    "concepts": [
+      "running",
+      "people",
+      "train",
+      "sport",
+      "fast_motion",
+      "basketball"
+    ],
+    "query_rank": 9,
+    "query_total": 164,
+    "concepts_after": [
+      "badminton",
+      "fast_motion",
+      "sport",
+      "people",
+      "running",
+      "indoor"
+    ],
+    "rank_after": 3
+  },
+  {
+    "file": "data/external/bilibili/badminton/BV1rpW368EFm_国家健将被桃田打笑了.mp4",
+    "concept": "badminton",
+    "query": "打羽毛球",
+    "video_id": "vid_f29a24000c3b",
+    "job": "DONE",
+    "duration_s": 46.98,
+    "concepts": [
+      "car_highway",
+      "soccer",
+      "dancing",
+      "swimming",
+      "night_city",
+      "urban"
+    ],
+    "query_rank": 10,
+    "query_total": 164,
+    "concepts_after": [
+      "badminton",
+      "fast_motion",
+      "indoor",
+      "sport",
+      "people",
+      "car_highway"
+    ],
+    "rank_after": 2
+  },
+  {
+    "file": "data/external/bilibili/basketball/BV1SWyhzPEWo__宙斯嘉年华昨日到场嘉宾_众星云集_篮球_coke_篮球比赛_女生_女生_椰子_.mp4",
+    "concept": "basketball",
+    "query": "篮球比赛",
+    "video_id": "vid_1d94b046a1e5",
+    "job": "DONE",
+    "duration_s": 29.07,
+    "concepts": [
+      "sunset",
+      "cooking",
+      "street_food",
+      "car_highway",
+      "urban",
+      "food"
+    ],
+    "query_rank": null,
+    "query_total": 164,
+    "concepts_after": [
+      "basketball",
+      "sunset",
+      "car_highway",
+      "cooking",
+      "people",
+      "street_food"
+    ],
+    "rank_after": 8
+  },
+  {
+    "file": "data/external/bilibili/basketball/BV1zknd6CEQ8_邯郸篮球回放_麦没关_全场都太能整了.mp4",
+    "concept": "basketball",
+    "query": "篮球比赛",
+    "video_id": "vid_1ab7eae02e46",
+    "job": "DONE",
+    "duration_s": 17.6,
+    "concepts": [
+      "flowers",
+      "night_city",
+      "coffee",
+      "cycling",
+      "swimming",
+      "urban"
+    ],
+    "query_rank": null,
+    "query_total": 164,
+    "concepts_after": [
+      "basketball",
+      "flowers",
+      "night_city",
+      "sport",
+      "coffee",
+      "cycling"
+    ],
+    "rank_after": 6
+  },
+  {
+    "file": "data/external/bilibili/beach/BV1sR4y1t7Rg_海浪_浪花_海边_水_音效_HQ_.mp4",
+    "concept": "beach",
+    "query": "海边海浪",
+    "video_id": "vid_d40564580a62",
+    "job": "DONE",
+    "duration_s": 38.27,
+    "concepts": [
+      "fireworks",
+      "snow",
+      "colorful",
+      "rain",
+      "night",
+      "swimming"
+    ],
+    "query_rank": null,
+    "query_total": 164,
+    "concepts_after": [
+      "fireworks",
+      "beach",
+      "water",
+      "nature",
+      "colorful",
+      "night"
+    ],
+    "rank_after": 8
+  },
+  {
+    "file": "data/external/bilibili/coffee/BV1o4yzzAEWs__家用咖啡机打奶泡教程_德龙家用咖啡机_德龙家用咖啡机打奶泡教程_此次打奶泡全程.mp4",
+    "concept": "coffee",
+    "query": "咖啡拉花",
+    "video_id": "vid_3ffcc2279cc5",
+    "job": "DONE",
+    "duration_s": 46.37,
+    "concepts": [
+      "cooking",
+      "sunset",
+      "snow",
+      "fireworks",
+      "food",
+      "coffee"
+    ],
+    "query_rank": 18,
+    "query_total": 164,
+    "concepts_after": [
+      "coffee",
+      "food",
+      "cooking",
+      "indoor",
+      "sunset",
+      "snow"
+    ],
+    "rank_after": 5
+  },
+  {
+    "file": "data/external/bilibili/yoga/BV1X1W46fEiX_瑜伽打卡_一字马练习_半神猴式_一分钟.mp4",
+    "concept": "yoga",
+    "query": "瑜伽练习",
+    "video_id": "vid_7f225e397951",
+    "job": "DONE",
+    "duration_s": 74.35,
+    "concepts": [
+      "cooking",
+      "cat",
+      "street_food",
+      "food",
+      "indoor",
+      "coffee"
+    ],
+    "query_rank": null,
+    "query_total": 164,
+    "concepts_after": [
+      "yoga",
+      "indoor",
+      "cat",
+      "cooking",
+      "food",
+      "street_food"
+    ],
+    "rank_after": 6
+  }
+]

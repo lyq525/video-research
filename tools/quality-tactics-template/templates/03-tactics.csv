@@ -1,0 +1,3 @@
+scenario_id,attribute,tactic,mechanism,component,evidence,target,side_effect,status,owner
+EX-1,可用性,心跳 + 过期回收,worker 定期刷新 heartbeat，维护线程扫描超时任务并重新入队,jobs.py / JobRepository.recover_stale,test_stale_job_recovery,≤2 个心跳周期,至少一次语义，需要幂等,planned,
+EX-2,性能,两阶段检索,先向量粗排 Top-N，再对候选做精排,retrieval.py,eval-A 延迟分位,P95 ≤ 200 ms,精排增加 CPU 与延迟,planned,

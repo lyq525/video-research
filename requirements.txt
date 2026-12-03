@@ -1,0 +1,16 @@
+# 运行时依赖（全部可离线安装，不依赖任何外部大模型 API）
+fastapi>=0.110,<1.0
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+numpy>=1.24,<3
+opencv-python-headless>=4.8
+jinja2>=3.1
+Pillow>=10.0
+
+# 可选：若安装了 FAISS，系统会自动启用近似/精确向量检索适配器
+# faiss-cpu>=1.7
+
+# 开发与测试
+pytest>=7.0
+pytest-cov>=4.0
+httpx>=0.27

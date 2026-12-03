@@ -1,0 +1,54 @@
+{
+  "badminton": {
+    "video_id": "vid_73157c0eed6d",
+    "tags": [
+      "running",
+      "people",
+      "fast_motion",
+      "sport",
+      "train",
+      "basketball"
+    ],
+    "rank": 6,
+    "job": "DONE"
+  },
+  "basketball": {
+    "video_id": "vid_9cc4a1270272",
+    "tags": [
+      "sunset",
+      "car_highway",
+      "cooking",
+      "street_food",
+      "urban",
+      "outdoor"
+    ],
+    "rank": null,
+    "job": "DONE"
+  },
+  "coffee": {
+    "video_id": "vid_d33acb6df8dc",
+    "tags": [
+      "cooking",
+      "fireworks",
+      "snow",
+      "sunset",
+      "food",
+      "coffee"
+    ],
+    "rank": 22,
+    "job": "DONE"
+  },
+  "yoga": {
+    "video_id": "vid_b82e0024bd4d",
+    "tags": [
+      "cat",
+      "cooking",
+      "street_food",
+      "food",
+      "indoor",
+      "coffee"
+    ],
+    "rank": null,
+    "job": "DONE"
+  }
+}

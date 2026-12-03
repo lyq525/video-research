@@ -1,0 +1,3 @@
+id,attribute,source,stimulus,artifact,environment,response,measure,priority,status
+EX-1,可用性,进程,worker 在执行任务时被杀,后台任务队列,正常运行,任务自动回队列并重试,≤2 个心跳周期恢复且不产生重复数据,高,planned
+EX-2,性能,用户,输入查询请求 Top-8,检索服务,索引已加载,返回排序结果,P95 ≤ 200 ms,高,planned

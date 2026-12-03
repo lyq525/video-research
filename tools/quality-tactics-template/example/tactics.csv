@@ -1,0 +1,31 @@
+scenario_id,attribute,tactic,mechanism,component,evidence,target,side_effect,status,owner
+AV-1,可用性,心跳 + 超时回收,worker 定期刷新 heartbeat；维护线程扫描超时任务并重新入队,jobs.py / JobRepository.recover_stale,test_stale_job_recovery,≤2 个心跳周期,至少一次语义 必须幂等,verified,backend
+AV-1,可用性,指数退避重试,失败后按 base×2^n 退避 最多 3 次,JobRepository.fail_or_retry,test_missing_source_file_fails_after_retries,最多 3 次,延长失败发现时间,verified,backend
+AV-1,可用性,幂等入库,按 SHA-256 去重；索引按视频 ID 覆盖,MediaService + VideoRepository,test_duplicate_upload_is_deduplicated,重复上传不新增记录,额外哈希与查询开销,verified,backend
+AV-2,可用性,原子替换 + 校验和,临时文件写完后 rename；加载前校验 SHA-256,IndexStore.save/load,test_checksum_detects_corruption,损坏索引 0 次被使用,临时磁盘与 fsync 开销,verified,backend
+AV-2,可用性,备份轮转,保留最近 3 份索引备份,IndexStore._prune_backups,test_backup_kept,3 份,磁盘占用,verified,backend
+DEP-1,可部署性,单命令启动,run.sh 串起安装/导入/训练/启动,run.sh,干净目录演练,≤10 分钟,假设已安装 Python,verified,infra
+DEP-1,可部署性,零外部服务,SQLite + 本地文件 + 进程内队列,repository/ + services/jobs.py,docker compose healthcheck,无外部依赖,单机扩展受限,verified,infra
+EN-1,能源效率,离线预计算,入库时抽帧并保存 589 维特征 查询不再解码视频,services/media.py + features/,ingest.json 466ms/段,查询路径 0 解码,存储与更新延迟,verified,ai
+EN-1,能源效率,查询缓存,TTL + LRU；键含索引版本与反馈签名,core/cache.py + retrieval.py,metrics search_cache_hits,重复查询 CPU≈0,缓存一致性,verified,backend
+EN-1,能源效率,候选上限,只对 candidate_k 个候选做帧级精排,retrieval.py,eval-D 候选扫描,20 个候选,召回略降,verified,ai
+INT-1,可集成性,OpenAPI 契约,FastAPI 自动生成 /api/openapi.json 与 /api/docs,backend/main.py,集成方 30 分钟调用成功,30 分钟,需要保持 schema 纪律,verified,backend
+INT-1,可集成性,统一错误信封,所有错误返回 error.code/message/hint,core/errors.py + main.py,契约测试,100% 结构化错误,需要统一改造,verified,backend
+INT-1,可集成性,事件总线,发布 job.completed / video.ready,services/events.py,审计与 webhook,至少一次,投递不保证强可靠,verified,backend
+MOD-1,可修改性,端口与适配器,EncoderPort / IndexPort / Repository 由组合根注入,encoder/ports.py + container.py,替换适配器测试,改动 ≤3 文件,间接层,verified,arch
+MOD-1,可修改性,配置延迟绑定,α、候选数、帧数、限流均可通过环境变量调整,config.py + .env.example,配置矩阵测试,无需改代码,配置项膨胀,verified,arch
+MOD-1,可修改性,单一事实来源,42 个概念只在 concepts.json 定义,encoder/data/concepts.json,训练/检索/UI 共用,一处修改全链路生效,需要同步模型,verified,ai
+PERF-1,性能,两阶段检索,视频级内积粗排 Top-N 后做帧级精排,services/retrieval.py,eval-A,Recall@5 0.826,P95 增加 0.02ms,verified,ai
+PERF-1,性能,向量化与内存索引,NumPy 矩阵乘；索引常驻内存,retrieval.py + index_store.py,eval-C 122×,单次 <2ms,内存占用,verified,backend
+SEC-1,安全性,输入三道闸,扩展名白名单 + 文件头魔数 + 解码探测,services/media.py,test_upload_rejects_wrong_magic,100% 拒绝,可能误拒,verified,backend
+SEC-1,安全性,限流 + 可选 API Key,令牌桶按 IP 限流；写操作校验 X-API-Key,core/security.py,test_token_bucket_blocks_then_refills,429 + Retry-After,运营成本,verified,backend
+SEC-1,安全性,审计,记录操作者/动作/对象/详情,repository/audit.py,audit 表查询,敏感操作可追溯,存储与隐私,verified,backend
+SAFE-1,防护性,隔离区,校验失败的文件移入 quarantine 并写原因,services/media.py,隔离目录检查,0 条脏数据,需要人工清理,verified,backend
+SAFE-1,防护性,安全反序列化,np.load(allow_pickle=False),repository/index_store.py,恶意 npz 测试,0 次代码执行,兼容性受限,verified,backend
+SAFE-1,防护性,资源上限,上传 200MB / 时长 180s / 查询长度 / K 上限,config.py + media.py,超限测试,全部拒绝,容量规划,verified,backend
+TEST-1,可测试性,依赖注入 + 临时目录,服务由组合根注入；每个测试独立 data_dir,container.py + tests/conftest.py,37 passed,全量 <2 分钟,样板代码,verified,arch
+TEST-1,可测试性,确定性,固定种子；特征提取纯确定性,encoder/visual.py + trainer.py,test_extraction_is_deterministic,重复运行一致,无真实随机,verified,ai
+USA-1,易用性,示例 + 解释 + 进度,示例查询、命中概念、最佳时刻、任务进度,frontend/,人工走查,2 分钟完成首次检索,UI 维护,verified,frontend
+USA-1,易用性,取消/重试/恢复,任务取消接口；失败重试；查询写入 URL,api/jobs.py + frontend/,手工验收,一次点击恢复,状态管理复杂,verified,frontend
+USA-1,易用性,人工纠错闭环,编辑人工标签并按标签重合度加权 检索即时生效,api/videos.py + retrieval.py,排名 21→3,单次保存,标签需写权限,verified,frontend
+PERF-1,性能,标题信号预计算,标题在索引构建时投影到概念空间并持久化 查询只多一次 N×C 矩阵乘,services/metadata.py + index_store.py,留出 Hit@1 0.423→0.775,权重 0.2,标题噪声时收益下降,verified,ai

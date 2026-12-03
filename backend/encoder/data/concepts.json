@@ -1,0 +1,891 @@
+{
+  "version": 1,
+  "note": "双语概念本体：查询词 -> 概念；概念 -> 视觉原型（由本地数据训练）。父概念用于泛化与查询扩展。",
+  "concepts": [
+    {
+      "id": "badminton",
+      "zh": "羽毛球",
+      "en": "badminton",
+      "aliases": [
+        "badminton",
+        "shuttlecock",
+        "racket sport",
+        "playing badminton",
+        "badminton player",
+        "羽毛球",
+        "打羽毛球",
+        "球拍",
+        "扣杀"
+      ],
+      "parents": [
+        "sport",
+        "indoor",
+        "people",
+        "fast_motion"
+      ],
+      "color": "#f97316",
+      "description": "室内羽毛球场、球拍与快速来回移动"
+    },
+    {
+      "id": "basketball",
+      "zh": "篮球",
+      "en": "basketball",
+      "aliases": [
+        "basketball",
+        "hoop",
+        "dribbling",
+        "basketball court",
+        "篮球",
+        "投篮",
+        "篮板",
+        "球场"
+      ],
+      "parents": [
+        "sport",
+        "people",
+        "fast_motion"
+      ],
+      "color": "#ea580c",
+      "description": "篮球、篮筐、球场与跳投动作"
+    },
+    {
+      "id": "soccer",
+      "zh": "足球",
+      "en": "soccer",
+      "aliases": [
+        "soccer",
+        "football",
+        "goal",
+        "stadium",
+        "soccer match",
+        "足球",
+        "踢球",
+        "球门",
+        "绿茵场"
+      ],
+      "parents": [
+        "sport",
+        "outdoor",
+        "people",
+        "fast_motion"
+      ],
+      "color": "#16a34a",
+      "description": "草地足球场、球门与奔跑踢球"
+    },
+    {
+      "id": "running",
+      "zh": "跑步",
+      "en": "running",
+      "aliases": [
+        "running",
+        "jogging",
+        "runner",
+        "sprint",
+        "marathon",
+        "跑步",
+        "奔跑",
+        "慢跑",
+        "马拉松"
+      ],
+      "parents": [
+        "sport",
+        "outdoor",
+        "people",
+        "fast_motion"
+      ],
+      "color": "#0ea5e9",
+      "description": "人物奔跑、道路或公园背景"
+    },
+    {
+      "id": "cycling",
+      "zh": "骑行",
+      "en": "cycling",
+      "aliases": [
+        "cycling",
+        "bicycle",
+        "bike",
+        "cyclist",
+        "bicycle riding",
+        "骑行",
+        "自行车",
+        "单车",
+        "骑车"
+      ],
+      "parents": [
+        "sport",
+        "outdoor",
+        "vehicle",
+        "people"
+      ],
+      "color": "#0891b2",
+      "description": "自行车、骑行者与道路"
+    },
+    {
+      "id": "swimming",
+      "zh": "游泳",
+      "en": "swimming",
+      "aliases": [
+        "swimming",
+        "swimmer",
+        "pool",
+        "freestyle",
+        "游泳",
+        "泳池",
+        "自由泳",
+        "蛙泳"
+      ],
+      "parents": [
+        "sport",
+        "water",
+        "people"
+      ],
+      "color": "#0284c7",
+      "description": "泳池或开放水域中的游泳动作"
+    },
+    {
+      "id": "surfing",
+      "zh": "冲浪",
+      "en": "surfing",
+      "aliases": [
+        "surfing",
+        "surfer",
+        "wave riding",
+        "冲浪",
+        "冲浪者",
+        "踏浪"
+      ],
+      "parents": [
+        "sport",
+        "water",
+        "outdoor",
+        "people"
+      ],
+      "color": "#0369a1",
+      "description": "海浪、冲浪板与冲浪者"
+    },
+    {
+      "id": "yoga",
+      "zh": "瑜伽",
+      "en": "yoga",
+      "aliases": [
+        "yoga",
+        "stretching",
+        "meditation",
+        "yoga pose",
+        "瑜伽",
+        "拉伸",
+        "冥想",
+        "体式"
+      ],
+      "parents": [
+        "sport",
+        "indoor",
+        "people"
+      ],
+      "color": "#7c3aed",
+      "description": "瑜伽垫、静态拉伸与舒缓动作"
+    },
+    {
+      "id": "dancing",
+      "zh": "舞蹈",
+      "en": "dancing",
+      "aliases": [
+        "dancing",
+        "dancer",
+        "dance",
+        "ballet",
+        "hip hop",
+        "舞蹈",
+        "跳舞",
+        "舞者",
+        "芭蕾"
+      ],
+      "parents": [
+        "people",
+        "indoor",
+        "fast_motion"
+      ],
+      "color": "#db2777",
+      "description": "人物舞蹈、舞台或室内空间"
+    },
+    {
+      "id": "dog",
+      "zh": "狗",
+      "en": "dog",
+      "aliases": [
+        "dog",
+        "puppy",
+        "canine",
+        "dogs",
+        "狗",
+        "小狗",
+        "宠物狗",
+        "金毛"
+      ],
+      "parents": [
+        "animal",
+        "outdoor"
+      ],
+      "color": "#b45309",
+      "description": "狗、毛发纹理与奔跑/摇尾动作"
+    },
+    {
+      "id": "cat",
+      "zh": "猫",
+      "en": "cat",
+      "aliases": [
+        "cat",
+        "kitten",
+        "feline",
+        "cats",
+        "猫",
+        "小猫",
+        "猫咪"
+      ],
+      "parents": [
+        "animal",
+        "indoor"
+      ],
+      "color": "#a16207",
+      "description": "猫、胡须与室内环境"
+    },
+    {
+      "id": "beach",
+      "zh": "海滩",
+      "en": "beach",
+      "aliases": [
+        "beach",
+        "ocean",
+        "sea",
+        "shore",
+        "sand",
+        "waves",
+        "海滩",
+        "海边",
+        "沙滩",
+        "海洋",
+        "海浪"
+      ],
+      "parents": [
+        "nature",
+        "water",
+        "outdoor"
+      ],
+      "color": "#fbbf24",
+      "description": "沙滩、海面、浪花与地平线"
+    },
+    {
+      "id": "mountain",
+      "zh": "山脉",
+      "en": "mountain",
+      "aliases": [
+        "mountain",
+        "peak",
+        "hiking",
+        "alpine",
+        "mountains",
+        "山",
+        "山脉",
+        "登山",
+        "雪山",
+        "高原"
+      ],
+      "parents": [
+        "nature",
+        "outdoor"
+      ],
+      "color": "#64748b",
+      "description": "山体轮廓、远景与航拍"
+    },
+    {
+      "id": "forest",
+      "zh": "森林",
+      "en": "forest",
+      "aliases": [
+        "forest",
+        "trees",
+        "woods",
+        "jungle",
+        "森林",
+        "树林",
+        "丛林",
+        "树木"
+      ],
+      "parents": [
+        "nature",
+        "outdoor"
+      ],
+      "color": "#15803d",
+      "description": "密集树木、绿色植被与林间光线"
+    },
+    {
+      "id": "sunset",
+      "zh": "日落",
+      "en": "sunset",
+      "aliases": [
+        "sunset",
+        "sunrise",
+        "dusk",
+        "golden hour",
+        "日落",
+        "日出",
+        "黄昏",
+        "晚霞",
+        "夕阳"
+      ],
+      "parents": [
+        "nature",
+        "outdoor",
+        "warm"
+      ],
+      "color": "#f97316",
+      "description": "低角度暖色天空与剪影"
+    },
+    {
+      "id": "city_street",
+      "zh": "城市街道",
+      "en": "city street",
+      "aliases": [
+        "city street",
+        "street",
+        "downtown",
+        "sidewalk",
+        "urban",
+        "city",
+        "城市",
+        "街道",
+        "街头",
+        "马路",
+        "行人"
+      ],
+      "parents": [
+        "urban",
+        "outdoor",
+        "people"
+      ],
+      "color": "#475569",
+      "description": "建筑立面、人行道与街道人流"
+    },
+    {
+      "id": "night_city",
+      "zh": "城市夜景",
+      "en": "night city",
+      "aliases": [
+        "night city",
+        "night traffic",
+        "neon",
+        "skyline",
+        "city lights",
+        "夜景",
+        "夜晚城市",
+        "霓虹",
+        "城市灯光",
+        "夜色"
+      ],
+      "parents": [
+        "urban",
+        "night",
+        "outdoor"
+      ],
+      "color": "#4338ca",
+      "description": "夜间灯光、车流轨迹与霓虹"
+    },
+    {
+      "id": "cooking",
+      "zh": "烹饪",
+      "en": "cooking",
+      "aliases": [
+        "cooking",
+        "chef",
+        "kitchen",
+        "food preparation",
+        "cook",
+        "烹饪",
+        "做饭",
+        "厨师",
+        "厨房",
+        "炒菜"
+      ],
+      "parents": [
+        "food",
+        "indoor",
+        "people"
+      ],
+      "color": "#dc2626",
+      "description": "厨房、食材处理与灶具"
+    },
+    {
+      "id": "coffee",
+      "zh": "咖啡",
+      "en": "coffee",
+      "aliases": [
+        "coffee",
+        "espresso",
+        "latte",
+        "cafe",
+        "barista",
+        "咖啡",
+        "拿铁",
+        "咖啡馆",
+        "拉花"
+      ],
+      "parents": [
+        "food",
+        "indoor"
+      ],
+      "color": "#92400e",
+      "description": "咖啡杯、咖啡机与咖啡馆环境"
+    },
+    {
+      "id": "office",
+      "zh": "办公",
+      "en": "office",
+      "aliases": [
+        "office",
+        "desk",
+        "laptop",
+        "working",
+        "meeting",
+        "办公",
+        "办公室",
+        "电脑",
+        "工作",
+        "会议"
+      ],
+      "parents": [
+        "indoor",
+        "people"
+      ],
+      "color": "#334155",
+      "description": "办公桌、电脑屏幕与室内工作场景"
+    },
+    {
+      "id": "train",
+      "zh": "火车",
+      "en": "train",
+      "aliases": [
+        "train",
+        "railway",
+        "locomotive",
+        "subway",
+        "火车",
+        "列车",
+        "铁路",
+        "地铁",
+        "高铁"
+      ],
+      "parents": [
+        "vehicle",
+        "urban",
+        "outdoor"
+      ],
+      "color": "#1d4ed8",
+      "description": "轨道、列车车体与站台"
+    },
+    {
+      "id": "car_highway",
+      "zh": "公路汽车",
+      "en": "car highway",
+      "aliases": [
+        "car",
+        "highway",
+        "driving",
+        "traffic",
+        "road",
+        "汽车",
+        "公路",
+        "高速",
+        "开车",
+        "交通",
+        "车流"
+      ],
+      "parents": [
+        "vehicle",
+        "outdoor",
+        "urban"
+      ],
+      "color": "#0f766e",
+      "description": "道路、车辆与车流"
+    },
+    {
+      "id": "flowers",
+      "zh": "花卉",
+      "en": "flowers",
+      "aliases": [
+        "flowers",
+        "garden",
+        "blooming",
+        "rose",
+        "花",
+        "花园",
+        "鲜花",
+        "玫瑰",
+        "花海"
+      ],
+      "parents": [
+        "nature",
+        "outdoor",
+        "colorful"
+      ],
+      "color": "#e11d48",
+      "description": "花朵特写、花园与丰富色彩"
+    },
+    {
+      "id": "snow",
+      "zh": "雪景",
+      "en": "snow",
+      "aliases": [
+        "snow",
+        "winter",
+        "snowfall",
+        "snowy",
+        "雪",
+        "下雪",
+        "冬天",
+        "雪景",
+        "冰雪"
+      ],
+      "parents": [
+        "nature",
+        "outdoor"
+      ],
+      "color": "#93c5fd",
+      "description": "白色积雪、冷色调与冬季环境"
+    },
+    {
+      "id": "rain",
+      "zh": "下雨",
+      "en": "rain",
+      "aliases": [
+        "rain",
+        "raining",
+        "rainy",
+        "umbrella",
+        "雨",
+        "下雨",
+        "雨天",
+        "雨滴",
+        "撑伞"
+      ],
+      "parents": [
+        "nature",
+        "outdoor"
+      ],
+      "color": "#475569",
+      "description": "雨滴、湿润地面与阴天光线"
+    },
+    {
+      "id": "concert",
+      "zh": "演唱会",
+      "en": "concert",
+      "aliases": [
+        "concert",
+        "live music",
+        "stage",
+        "band",
+        "performance",
+        "演唱会",
+        "音乐会",
+        "舞台",
+        "乐队",
+        "现场"
+      ],
+      "parents": [
+        "people",
+        "night",
+        "indoor"
+      ],
+      "color": "#7e22ce",
+      "description": "舞台灯光、人群与演出"
+    },
+    {
+      "id": "fireworks",
+      "zh": "烟花",
+      "en": "fireworks",
+      "aliases": [
+        "fireworks",
+        "celebration",
+        "night sky",
+        "烟花",
+        "焰火",
+        "庆祝",
+        "礼花"
+      ],
+      "parents": [
+        "night",
+        "outdoor",
+        "colorful"
+      ],
+      "color": "#c026d3",
+      "description": "夜空中绽放的彩色烟花"
+    },
+    {
+      "id": "street_food",
+      "zh": "街头美食",
+      "en": "street food",
+      "aliases": [
+        "street food",
+        "market",
+        "vendor",
+        "food stall",
+        "night market",
+        "街头美食",
+        "小吃",
+        "夜市",
+        "摊贩",
+        "美食"
+      ],
+      "parents": [
+        "food",
+        "urban",
+        "outdoor",
+        "people"
+      ],
+      "color": "#f59e0b",
+      "description": "街头摊位、烹饪过程与人群"
+    },
+    {
+      "id": "sport",
+      "zh": "运动",
+      "en": "sport",
+      "aliases": [
+        "sport",
+        "sports",
+        "athletic",
+        "exercise",
+        "运动",
+        "体育",
+        "健身",
+        "比赛"
+      ],
+      "parents": [
+        "people",
+        "fast_motion"
+      ],
+      "color": "#2563eb",
+      "description": "抽象：体育运动"
+    },
+    {
+      "id": "indoor",
+      "zh": "室内",
+      "en": "indoor",
+      "aliases": [
+        "indoor",
+        "indoors",
+        "inside",
+        "室内",
+        "屋内"
+      ],
+      "parents": [],
+      "color": "#94a3b8",
+      "description": "抽象：室内环境"
+    },
+    {
+      "id": "outdoor",
+      "zh": "户外",
+      "en": "outdoor",
+      "aliases": [
+        "outdoor",
+        "outdoors",
+        "outside",
+        "户外",
+        "室外",
+        "野外"
+      ],
+      "parents": [],
+      "color": "#65a30d",
+      "description": "抽象：户外环境"
+    },
+    {
+      "id": "people",
+      "zh": "人物",
+      "en": "people",
+      "aliases": [
+        "people",
+        "person",
+        "man",
+        "woman",
+        "crowd",
+        "human",
+        "人物",
+        "人",
+        "男子",
+        "女子",
+        "人群"
+      ],
+      "parents": [],
+      "color": "#f472b6",
+      "description": "抽象：人物出现"
+    },
+    {
+      "id": "animal",
+      "zh": "动物",
+      "en": "animal",
+      "aliases": [
+        "animal",
+        "pet",
+        "动物",
+        "宠物"
+      ],
+      "parents": [],
+      "color": "#d97706",
+      "description": "抽象：动物"
+    },
+    {
+      "id": "water",
+      "zh": "水域",
+      "en": "water",
+      "aliases": [
+        "water",
+        "river",
+        "lake",
+        "ocean",
+        "sea",
+        "水",
+        "河流",
+        "湖泊",
+        "水面"
+      ],
+      "parents": [
+        "nature"
+      ],
+      "color": "#38bdf8",
+      "description": "抽象：水体"
+    },
+    {
+      "id": "nature",
+      "zh": "自然",
+      "en": "nature",
+      "aliases": [
+        "nature",
+        "landscape",
+        "scenery",
+        "自然",
+        "风景",
+        "景色",
+        "大自然"
+      ],
+      "parents": [
+        "outdoor"
+      ],
+      "color": "#22c55e",
+      "description": "抽象：自然景观"
+    },
+    {
+      "id": "urban",
+      "zh": "城市",
+      "en": "urban",
+      "aliases": [
+        "urban",
+        "city",
+        "town",
+        "城市",
+        "都市",
+        "城镇"
+      ],
+      "parents": [
+        "outdoor"
+      ],
+      "color": "#64748b",
+      "description": "抽象：城市环境"
+    },
+    {
+      "id": "vehicle",
+      "zh": "交通工具",
+      "en": "vehicle",
+      "aliases": [
+        "vehicle",
+        "transport",
+        "traffic",
+        "交通工具",
+        "车辆",
+        "交通"
+      ],
+      "parents": [
+        "outdoor"
+      ],
+      "color": "#0ea5e9",
+      "description": "抽象：交通工具"
+    },
+    {
+      "id": "food",
+      "zh": "食物",
+      "en": "food",
+      "aliases": [
+        "food",
+        "meal",
+        "dish",
+        "cuisine",
+        "食物",
+        "美食",
+        "菜肴",
+        "餐"
+      ],
+      "parents": [],
+      "color": "#ef4444",
+      "description": "抽象：食物"
+    },
+    {
+      "id": "night",
+      "zh": "夜晚",
+      "en": "night",
+      "aliases": [
+        "night",
+        "nighttime",
+        "dark",
+        "夜晚",
+        "夜间",
+        "黑暗"
+      ],
+      "parents": [],
+      "color": "#312e81",
+      "description": "抽象：夜间/暗光"
+    },
+    {
+      "id": "colorful",
+      "zh": "色彩丰富",
+      "en": "colorful",
+      "aliases": [
+        "colorful",
+        "vibrant",
+        "色彩",
+        "鲜艳",
+        "缤纷"
+      ],
+      "parents": [],
+      "color": "#a855f7",
+      "description": "抽象：高饱和色彩"
+    },
+    {
+      "id": "fast_motion",
+      "zh": "快速运动",
+      "en": "fast motion",
+      "aliases": [
+        "fast motion",
+        "action",
+        "dynamic",
+        "运动感",
+        "快速",
+        "动感"
+      ],
+      "parents": [],
+      "color": "#f43f5e",
+      "description": "抽象：快速运动"
+    },
+    {
+      "id": "warm",
+      "zh": "暖色调",
+      "en": "warm",
+      "aliases": [
+        "warm",
+        "golden",
+        "暖色",
+        "金色",
+        "温暖"
+      ],
+      "parents": [],
+      "color": "#fb923c",
+      "description": "抽象：暖色调"
+    }
+  ]
+}

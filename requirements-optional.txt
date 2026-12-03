@@ -1,0 +1,7 @@
+# 可选：OCR / ASR / CLIP 能力
+# 不安装时系统仍可运行：健康检查会标记为 unavailable，检索自动退化为视觉+标题。
+# 模型文件另见 scripts/fetch_optional_models.py
+onnxruntime>=1.16
+rapidocr_onnxruntime==1.4.4
+vosk==0.3.45
+imageio-ffmpeg==0.8.2

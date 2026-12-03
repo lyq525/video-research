@@ -1,0 +1,8 @@
+{
+  "videos": 67,
+  "mean_ms": 466.2,
+  "p50_ms": 444.0,
+  "p95_ms": 613.0,
+  "max_ms": 846.6,
+  "frames_per_video": 16
+}

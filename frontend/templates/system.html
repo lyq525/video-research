@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}系统与质量属性 · {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="eyebrow">系统 / 质量属性</p>
+    <h1>运行状态与架构战术观测</h1>
+    <p class="lede">
+      这里把架构文档中的质量属性变成可观测的数字：可用性探针、性能分位、缓存命中、
+      能源代理指标与后台队列状态。
+    </p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-ghost" id="refresh" type="button">刷新</button>
+    <button class="btn btn-primary" id="reindex" type="button">重建索引</button>
+  </div>
+</section>
+
+<section class="stat-grid" id="health-cards"></section>
+
+<section class="panel-grid">
+  <article class="panel">
+    <h2>检索性能</h2>
+    <div class="metric-rows" id="perf-rows"><p class="muted">加载中…</p></div>
+  </article>
+  <article class="panel">
+    <h2>能源效率</h2>
+    <div class="metric-rows" id="energy-rows"><p class="muted">加载中…</p></div>
+    <p class="panel-note">能耗为 CPU 时间 × 15W 的保守估算，只用于同机对比，不作为绝对计量。</p>
+  </article>
+  <article class="panel">
+    <h2>索引与模型</h2>
+    <div class="metric-rows" id="index-rows"></div>
+  </article>
+  <article class="panel">
+    <h2>安全与防护</h2>
+    <div class="metric-rows" id="security-rows"></div>
+  </article>
+</section>
+
+<section class="panel panel-wide">
+  <h2>概念空间</h2>
+  <p class="panel-note">查询与视频都在这个共享概念空间中比较，因此结果可解释、可追踪。</p>
+  <div class="chips" id="concept-cloud"></div>
+</section>
+
+<section class="panel panel-wide">
+  <h2>最近任务</h2>
+  <div class="table-wrap">
+    <table class="table" id="job-table">
+      <thead><tr><th>任务</th><th>视频</th><th>状态</th><th>进度</th><th>尝试</th><th>更新时间</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel panel-wide">
+  <h2>审计日志</h2>
+  <div class="table-wrap">
+    <table class="table" id="audit-table">
+      <thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>详情</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/system.js" defer></script>
+{% endblock %}

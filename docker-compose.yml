@@ -1,0 +1,19 @@
+services:
+  vids:
+    build: .
+    image: vids:1.0.0
+    ports:
+      - "8000:8000"
+    environment:
+      VIDSCOPE_ENV: prod
+      VIDSCOPE_WORKERS: "2"
+      VIDSCOPE_API_KEY: "${VIDSCOPE_API_KEY:-}"
+      VIDSCOPE_MAX_UPLOAD_MB: "200"
+    volumes:
+      - ./data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/live"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

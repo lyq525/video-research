@@ -1,0 +1,15 @@
+{
+  "version": "local-20261126-141616-164",
+  "videos": 164,
+  "concepts": 42,
+  "pca_dim": 128,
+  "feature_dim": 589,
+  "train_top1": 0.9329,
+  "train_top5": 1.0,
+  "cv": {
+    "top1": 0.2988,
+    "top5": 0.5549
+  },
+  "model_bytes": 3104948,
+  "model_path": "/home/lyq/软件体系架构大作业/video-search/data/model/local_encoder.npz"
+}

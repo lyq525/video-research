@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "note": "手写评测查询；相关视频按语料标签定义",
+  "queries": [
+    {
+      "query": "two people playing badminton indoors",
+      "lang": "en",
+      "relevant": [
+        "badminton"
+      ]
+    },
+    {
+      "query": "在室内打羽毛球的人",
+      "lang": "zh",
+      "relevant": [
+        "badminton"
+      ]
+    },
+    {
+      "query": "a basketball game on an outdoor court",
+      "lang": "en",
+      "relevant": [
+        "basketball"
+      ]
+    },
+    {
+      "query": "户外篮球比赛",
+      "lang": "zh",
+      "relevant": [
+        "basketball"
+      ]
+    },
+    {
+      "query": "players kicking a football on a grass field",
+      "lang": "en",
+      "relevant": [
+        "soccer"
+      ]
+    },
+    {
+      "query": "在草地上踢足球",
+      "lang": "zh",
+      "relevant": [
+        "soccer"
+      ]
+    },
+    {
+      "query": "a man jogging along a road",
+      "lang": "en",
+      "relevant": [
+        "running"
+      ]
+    },
+    {
+      "query": "沿着公路跑步的男人",
+      "lang": "zh",
+      "relevant": [
+        "running"
+      ]
+    },
+    {
+      "query": "a cyclist riding a bicycle on the street",
+      "lang": "en",
+      "relevant": [
+        "cycling"
+      ]
+    },
+    {
+      "query": "在街道上骑自行车的人",
+      "lang": "zh",
+      "relevant": [
+        "cycling"
+      ]
+    },
+    {
+      "query": "someone swimming in a pool",
+      "lang": "en",
+      "relevant": [
+        "swimming"
+      ]
+    },
+    {
+      "query": "在游泳池里游泳",
+      "lang": "zh",
+      "relevant": [
+        "swimming"
+      ]
+    },
+    {
+      "query": "a surfer riding a wave in the ocean",
+      "lang": "en",
+      "relevant": [
+        "surfing"
+      ]
+    },
+    {
+      "query": "在海浪上冲浪的人",
+      "lang": "zh",
+      "relevant": [
+        "surfing"
+      ]
+    },
+    {
+      "query": "a woman doing yoga indoors",
+      "lang": "en",
+      "relevant": [
+        "yoga"
+      ]
+    },
+    {
+      "query": "在室内做瑜伽的女人",
+      "lang": "zh",
+      "relevant": [
+        "yoga"
+      ]
+    },
+    {
+      "query": "people dancing on a stage",
+      "lang": "en",
+      "relevant": [
+        "dancing"
+      ]
+    },
+    {
+      "query": "在舞台上跳舞的人",
+      "lang": "zh",
+      "relevant": [
+        "dancing"
+      ]
+    },
+    {
+      "query": "a dog running in the park",
+      "lang": "en",
+      "relevant": [
+        "dog"
+      ]
+    },
+    {
+      "query": "在公园里奔跑的狗",
+      "lang": "zh",
+      "relevant": [
+        "dog"
+      ]
+    },
+    {
+      "query": "a cat sitting indoors",
+      "lang": "en",
+      "relevant": [
+        "cat"
+      ]
+    },
+    {
+      "query": "室内的猫",
+      "lang": "zh",
+      "relevant": [
+        "cat"
+      ]
+    },
+    {
+      "query": "ocean waves on a sandy shore",
+      "lang": "en",
+      "relevant": [
+        "beach"
+      ]
+    },
+    {
+      "query": "沙滩上的海浪",
+      "lang": "zh",
+      "relevant": [
+        "beach"
+      ]
+    },
+    {
+      "query": "aerial view of mountain peaks",
+      "lang": "en",
+      "relevant": [
+        "mountain"
+      ]
+    },
+    {
+      "query": "山脉航拍",
+      "lang": "zh",
+      "relevant": [
+        "mountain"
+      ]
+    },
+    {
+      "query": "dense green trees in a forest",
+      "lang": "en",
+      "relevant": [
+        "forest"
+      ]
+    },
+    {
+      "query": "绿色森林中的树木",
+      "lang": "zh",
+      "relevant": [
+        "forest"
+      ]
+    },
+    {
+      "query": "sunset over the sea",
+      "lang": "en",
+      "relevant": [
+        "sunset"
+      ]
+    },
+    {
+      "query": "海上的日落",
+      "lang": "zh",
+      "relevant": [
+        "sunset"
+      ]
+    },
+    {
+      "query": "people walking on a city street",
+      "lang": "en",
+      "relevant": [
+        "city_street"
+      ]
+    },
+    {
+      "query": "在城市街道上行走的人",
+      "lang": "zh",
+      "relevant": [
+        "city_street"
+      ]
+    },
+    {
+      "query": "neon signs and city lights after dark",
+      "lang": "en",
+      "relevant": [
+        "night_city"
+      ]
+    },
+    {
+      "query": "天黑后的霓虹灯与城市灯光",
+      "lang": "zh",
+      "relevant": [
+        "night_city"
+      ]
+    },
+    {
+      "query": "a chef cooking in a kitchen",
+      "lang": "en",
+      "relevant": [
+        "cooking"
+      ]
+    },
+    {
+      "query": "厨师在厨房做饭",
+      "lang": "zh",
+      "relevant": [
+        "cooking"
+      ]
+    },
+    {
+      "query": "pouring coffee into a cup",
+      "lang": "en",
+      "relevant": [
+        "coffee"
+      ]
+    },
+    {
+      "query": "把咖啡倒进杯子",
+      "lang": "zh",
+      "relevant": [
+        "coffee"
+      ]
+    },
+    {
+      "query": "people working at a desk with a laptop",
+      "lang": "en",
+      "relevant": [
+        "office"
+      ]
+    },
+    {
+      "query": "在办公桌前用笔记本电脑工作",
+      "lang": "zh",
+      "relevant": [
+        "office"
+      ]
+    },
+    {
+      "query": "a train passing on the railway",
+      "lang": "en",
+      "relevant": [
+        "train"
+      ]
+    },
+    {
+      "query": "在铁路上行驶的火车",
+      "lang": "zh",
+      "relevant": [
+        "train"
+      ]
+    },
+    {
+      "query": "cars driving on a highway",
+      "lang": "en",
+      "relevant": [
+        "car_highway"
+      ]
+    },
+    {
+      "query": "在高速公路上行驶的汽车",
+      "lang": "zh",
+      "relevant": [
+        "car_highway"
+      ]
+    },
+    {
+      "query": "blooming flowers in a garden",
+      "lang": "en",
+      "relevant": [
+        "flowers"
+      ]
+    },
+    {
+      "query": "花园里盛开的花朵",
+      "lang": "zh",
+      "relevant": [
+        "flowers"
+      ]
+    },
+    {
+      "query": "fresh snow covering the ground",
+      "lang": "en",
+      "relevant": [
+        "snow"
+      ]
+    },
+    {
+      "query": "覆盖地面的积雪",
+      "lang": "zh",
+      "relevant": [
+        "snow"
+      ]
+    },
+    {
+      "query": "rain falling on a window",
+      "lang": "en",
+      "relevant": [
+        "rain"
+      ]
+    },
+    {
+      "query": "雨打在窗户上",
+      "lang": "zh",
+      "relevant": [
+        "rain"
+      ]
+    },
+    {
+      "query": "a band performing on a concert stage",
+      "lang": "en",
+      "relevant": [
+        "concert"
+      ]
+    },
+    {
+      "query": "在演唱会舞台上表演的乐队",
+      "lang": "zh",
+      "relevant": [
+        "concert"
+      ]
+    },
+    {
+      "query": "colorful fireworks exploding in the sky",
+      "lang": "en",
+      "relevant": [
+        "fireworks"
+      ]
+    },
+    {
+      "query": "在空中绽放的烟花",
+      "lang": "zh",
+      "relevant": [
+        "fireworks"
+      ]
+    },
+    {
+      "query": "a busy food stall in a night market",
+      "lang": "en",
+      "relevant": [
+        "street_food"
+      ]
+    },
+    {
+      "query": "夜市里热闹的小吃摊",
+      "lang": "zh",
+      "relevant": [
+        "street_food"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <meta name="description" content="用一句自然语言，检索本地视频库。轻量、可解释、无需外部大模型。">
+  <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body data-page="{{ page }}">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="返回搜索首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path>
+          </svg>
+        </span>
+        <span class="brand-name">视界 <b>VidScope</b></span>
+      </a>
+
+      <nav class="nav" aria-label="主导航">
+        <a href="/" class="{{ 'active' if page == 'search' else '' }}">检索</a>
+        <a href="/library" class="{{ 'active' if page == 'library' else '' }}">视频库</a>
+        <a href="/system" class="{{ 'active' if page == 'system' else '' }}">系统</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <a id="health-pill" class="pill pill-muted" href="/system" title="系统状态">
+          <span class="dot"></span><span class="pill-text">检查中</span>
+        </a>
+        <button class="btn btn-ghost" id="open-upload" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 16V4m0 0L7 9m5-5 5 5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+          </svg>
+          导入视频
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>{{ app_name }} v{{ version }}</span>
+      <span class="footer-sep">·</span>
+      <span>本地推理，数据不出本机</span>
+      <span class="footer-sep">·</span>
+      <a href="/api/docs" target="_blank" rel="noopener">API 文档</a>
+      <span class="footer-sep">·</span>
+      <a href="/system">质量属性面板</a>
+    </div>
+  </footer>
+
+  <!-- 全局：上传对话框 -->
+  <dialog id="upload-dialog" class="dialog">
+    <form method="dialog" class="dialog-head">
+      <h2>导入视频</h2>
+      <button class="icon-btn" value="cancel" aria-label="关闭" type="submit">×</button>
+    </form>
+    <div class="dialog-body">
+      <label class="dropzone" id="dropzone" for="file-input">
+        <input id="file-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,video/x-msvideo" multiple hidden>
+        <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <path d="M12 16V4m0 0L7 9m5-5 5 5"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+        </svg>
+        <strong>拖拽视频到这里，或点击选择</strong>
+        <span>MP4 / MOV / MKV / WEBM / AVI，单个不超过 200MB</span>
+      </label>
+      <p class="hint" id="upload-hint">上传后会进入后台队列：抽帧 → 特征提取 → 概念映射 → 索引更新。</p>
+      <ul class="job-list" id="upload-jobs" aria-live="polite"></ul>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/js/common.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
