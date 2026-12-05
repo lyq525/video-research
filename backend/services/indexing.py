@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 import threading
 from typing import Callable
 
@@ -164,7 +165,12 @@ class IndexService:
     ) -> IndexBundle:
         """增量追加：上传完成后 O(N) 轻量拼接，避免每次重编码全库（性能/能耗）。"""
         with self._lock:
-            current = self._bundle or IndexBundle.empty(concept_ids)
+            current = self._bundle
+            if current is None:
+                current, _ = self.store.load()
+            current = current or IndexBundle.empty(concept_ids)
+            if current.size and (current.concept_ids != concept_ids or current.model_version != model_version):
+                raise ValueError("model/concept mapping changed; rebuild index before adding vectors")
             dim = int(video_vec.shape[0])
             ids = list(current.video_ids)
             video_vecs = [row for row in current.video_vecs] if current.size else []
@@ -217,17 +223,16 @@ class IndexService:
             if bundle is None or video_id not in bundle.video_ids:
                 return bundle
             position = bundle.video_ids.index(video_id)
-            if bundle.text_vecs is None:
-                bundle.text_vecs = np.zeros((bundle.size, len(bundle.concept_ids)), dtype=np.float32)
-            if text_vec.shape[0] != bundle.text_vecs.shape[1]:
-                vector = np.zeros(bundle.text_vecs.shape[1], dtype=np.float32)
-                vector[: min(len(text_vec), len(vector))] = text_vec[: len(vector)]
-                text_vec = vector
-            bundle.text_vecs[position] = text_vec.astype(np.float32)
-            self.store.save(bundle)
-            self._bundle = bundle
+            if text_vec.shape != (bundle.dim,) or not np.isfinite(text_vec).all():
+                raise ValueError("text vector must be finite and match index dimension")
+            text_vecs = (np.zeros((bundle.size, bundle.dim), dtype=np.float32)
+                         if bundle.text_vecs is None else bundle.text_vecs.copy())
+            text_vecs[position] = text_vec.astype(np.float32)
+            updated = replace(bundle, text_vecs=text_vecs)
+            self.store.save(updated)
+            self._bundle = updated
             logger.info("text vector updated", extra={"event": "text_index_updated", "video_id": video_id})
-            return bundle
+            return updated
 
     def stats(self) -> dict:
         bundle = self._bundle

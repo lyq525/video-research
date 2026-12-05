@@ -20,7 +20,8 @@ def index(request: Request, container=Depends(get_container)):
     return _templates(container).TemplateResponse(
         request,
         "index.html",
-        {"page": "search", "app_name": container.settings.app_name, "version": container.settings.version},
+        {"page": "search", "app_name": container.settings.app_name,
+         "version": container.settings.version, "default_alpha": container.settings.alpha},
     )
 
 

@@ -95,6 +95,28 @@ def test_search_validates_query(client):
     assert client.get("/api/search", params={"q": "x" * 500}).status_code == 422
 
 
+def test_search_forwards_optional_retrieval_controls(client, monkeypatch):
+    from backend.domain.models import SearchOutcome
+
+    observed = {}
+    def fake_search(query, **kwargs):
+        observed.update(kwargs)
+        return SearchOutcome(query, query, [], 0, 0, "single", kwargs["alpha"], "test", False, ())
+    monkeypatch.setattr(client.app.state.container.retrieval, "search", fake_search)
+    response = client.get("/api/search", params={"q": "a dog", "k": 3, "candidate_k": 2,
+                                               "rerank": "false", "pure": "true", "alpha": 0})
+    assert response.status_code == 200
+    assert observed == {"k": 3, "candidate_k": 2, "mode": "two_stage", "rerank": False,
+                        "pure": True, "alpha": 0}
+    assert response.json()["results"] == []
+
+
+@pytest.mark.parametrize("params", [{"candidate_k": 0}, {"candidate_k": 100001},
+                                    {"alpha": -0.1}, {"alpha": 1.1}, {"k": 0}])
+def test_search_rejects_invalid_retrieval_controls(client, params):
+    assert client.get("/api/search", params={"q": "a dog", **params}).status_code == 422
+
+
 def test_missing_video_paths(client):
     assert client.get("/api/videos/vid_not_exist").status_code == 404
     assert client.get("/api/videos/../../etc/passwd").status_code == 404

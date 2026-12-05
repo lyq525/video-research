@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+import threading
 from dataclasses import replace
 from typing import Iterable
 
@@ -19,7 +20,7 @@ import numpy as np
 
 from ..config import Settings
 from ..core.cache import TTLCache
-from ..core.errors import ValidationError
+from ..core.errors import ServiceUnavailableError, ValidationError
 from ..core.metrics import metrics
 from ..domain.models import ConceptScore, SearchHit, SearchOutcome
 from ..encoder.model import LocalDualEncoder
@@ -30,6 +31,7 @@ from ..repository.videos import VideoRepository
 from .explain import build_search_reasons, build_signals, build_similar_reasons
 from .indexing import IndexService
 from .model_provider import ModelProvider
+from .reranker import VectorRetriever, normalize_vectors
 
 # 能耗估算：以 15W 的 CPU 封装功耗为保守估计（仅用于相对比较，不作为精确计量）
 CPU_WATTS = 15.0
@@ -54,6 +56,9 @@ class RetrievalService:
         self.lexicon = lexicon
         self.clip_signal = clip_signal
         self.cache = TTLCache(settings.query_cache_size, settings.query_cache_ttl_s)
+        self._snapshot_key = None
+        self._snapshot = None
+        self._snapshot_lock = threading.Lock()
 
     # ------------------------------------------------------------------ 检索
     def search(
@@ -64,6 +69,9 @@ class RetrievalService:
         mode: str = "two_stage",
         alpha: float | None = None,
         use_cache: bool = True,
+        candidate_k: int | None = None,
+        rerank: bool | None = None,
+        pure: bool = False,
     ) -> SearchOutcome:
         if not query or not query.strip():
             raise ValidationError("查询不能为空", hint="请输入一句自然语言描述")
@@ -71,9 +79,19 @@ class RetrievalService:
             raise ValidationError(
                 f"查询过长（>{self.settings.max_query_len} 字符）", hint="请精简描述"
             )
-        k = min(max(1, k or self.settings.default_top_k), self.settings.max_top_k)
-        mode = "single" if mode == "single" else "two_stage"
-        alpha_value = self.settings.alpha if alpha is None else min(0.95, max(0.05, alpha))
+        k = self.settings.default_top_k if k is None else k
+        candidate_k = self.settings.candidate_k if candidate_k is None else candidate_k
+        if isinstance(k, bool) or not isinstance(k, int) or not 1 <= k <= self.settings.max_top_k:
+            raise ValidationError(f"k 必须为 1 到 {self.settings.max_top_k} 的整数")
+        if isinstance(candidate_k, bool) or not isinstance(candidate_k, int) or candidate_k < 1:
+            raise ValidationError("candidate_k 必须为正整数")
+        if mode not in {"single", "two_stage"}:
+            raise ValidationError("mode 必须为 single 或 two_stage")
+        if rerank is not None:
+            mode = "two_stage" if rerank else "single"
+        alpha_value = self.settings.alpha if alpha is None else alpha
+        if not np.isfinite(alpha_value) or not 0 <= alpha_value <= 1:
+            raise ValidationError("alpha 必须是 [0, 1] 内的有限数值")
 
         started = time.perf_counter()
         cpu_started = time.process_time()
@@ -82,7 +100,12 @@ class RetrievalService:
         if bundle is None or bundle.size == 0:
             return self._empty(query, k, mode, alpha_value, started, "索引为空，请先导入视频并训练模型")
 
-        feedback_rows = self.feedback.for_query(query, limit=30)
+        if bundle.concept_ids != encoder.concept_ids or (
+            bundle.model_version and bundle.model_version != encoder.meta.version
+        ):
+            raise ServiceUnavailableError("模型与索引不一致", hint="请使用当前模型重新建立索引")
+        snapshot = self._vector_snapshot(bundle)
+        feedback_rows = [] if pure else self.feedback.for_query(query, limit=30)
         feedback_key = hashlib.md5(
             repr([(row["video_id"], row["label"]) for row in feedback_rows]).encode()
         ).hexdigest()[:8]
@@ -90,10 +113,11 @@ class RetrievalService:
         tag_key = hashlib.md5(
             repr(sorted((vid, tuple(v.manual_tags)) for vid, v in ready_videos.items() if v.manual_tags)).encode()
         ).hexdigest()[:8]
-        clip_version = self.clip_signal.version if self.clip_signal is not None else ""
+        clip_version = self.clip_signal.version if self.clip_signal is not None and not pure else ""
         cache_key = (
-            " ".join(query.lower().split()), k, mode, round(alpha_value, 3),
+            " ".join(query.lower().split()), k, mode, alpha_value, candidate_k, pure,
             bundle.version, feedback_key, tag_key, clip_version,
+            tuple(sorted(ready_videos)), encoder.meta.version,
             round(self.settings.manual_tag_weight, 3), round(self.settings.text_signal_weight, 3),
             round(self.settings.clip_signal_weight, 3),
         )
@@ -107,7 +131,12 @@ class RetrievalService:
                 return replace(cached, cached=True, took_ms=elapsed_ms)
 
         encoding = encoder.encode_query(query)
-        qvec = encoding.vector
+        try:
+            qvec = normalize_vectors(encoding.vector)
+        except ValueError as exc:
+            raise ServiceUnavailableError("编码器返回了无效查询特征") from exc
+        if qvec.shape != (snapshot.dim,):
+            raise ServiceUnavailableError("查询特征维度与索引不一致", hint="请重新建立索引")
         if float(np.linalg.norm(qvec)) == 0.0:
             return self._empty(
                 query, k, mode, alpha_value, started,
@@ -116,53 +145,33 @@ class RetrievalService:
             )
 
         index_of = {video_id: i for i, video_id in enumerate(bundle.video_ids)}
-        qvec = self._apply_feedback(qvec, feedback_rows, bundle, index_of)
-        tag_bonus = self._manual_tag_bonus(qvec, ready_videos, bundle, encoder.concept_ids)
-        text_scores = _text_scores(bundle, qvec)
+        qvec = self._apply_feedback(qvec, feedback_rows, bundle, index_of, snapshot.videos)
+        tag_bonus = (np.zeros(bundle.size, dtype=np.float32) if pure else
+                     self._manual_tag_bonus(qvec, ready_videos, bundle, encoder.concept_ids))
+        text_scores = np.zeros(bundle.size, dtype=np.float32) if pure else _text_scores(bundle, qvec)
         clip_scores = (
             self.clip_signal.scores(qvec, bundle.video_ids)
-            if self.clip_signal is not None
+            if self.clip_signal is not None and not pure
             else np.zeros(bundle.size, dtype=np.float32)
         )
-        scores = bundle.video_vecs @ qvec
-        candidate_k = min(bundle.size, max(k, self.settings.candidate_k))
-        order = np.argsort(-scores)[:candidate_k]
-
-        fine_scores = np.zeros_like(scores)
-        degraded = False
-        if mode == "two_stage":
-            try:
-                for idx in order:
-                    frames = bundle.frame_vecs[idx]
-                    if frames.size:
-                        fine_scores[idx] = float(np.max(frames @ qvec))
-            except Exception:
-                # 降级战术：精排阶段异常时退回单阶段，保证核心检索仍可用
-                degraded = True
-                fine_scores[:] = 0.0
-        fused = scores.copy() if (mode == "single" or degraded) else (
-            alpha_value * scores + (1.0 - alpha_value) * fine_scores
-        )
-        # 人工标签与标题信号作为独立信号叠加：纠错/元数据即时生效，不需要重训
-        fused = (
-            fused
-            + self.settings.manual_tag_weight * tag_bonus
+        bonus = (self.settings.manual_tag_weight * tag_bonus
             + self.settings.text_signal_weight * text_scores
             + self.settings.clip_signal_weight * clip_scores
         )
-        ranked = np.argsort(-fused)[:k]
+        ranked = snapshot.search(qvec, top_k=k, candidate_k=candidate_k,
+                                 rerank=mode == "two_stage", alpha=alpha_value,
+                                 eligible_ids=ready_videos, bonuses=bonus)
         hits: list[SearchHit] = []
-        for idx in ranked:
-            video_id = bundle.video_ids[int(idx)]
+        for item in ranked:
+            idx = item.row
+            video_id = item.video_id
             video = ready_videos.get(video_id)
             if video is None:
                 continue
-            if float(fused[idx]) < self.settings.min_score:
+            if item.score < self.settings.min_score:
                 continue
-            frames = bundle.frame_vecs[int(idx)]
-            if mode == "two_stage" and frames.size:
-                frame_scores = frames @ qvec
-                best_frame = int(np.argmax(frame_scores))
+            if item.best_frame_index >= 0:
+                best_frame = item.best_frame_index
                 best_time = float(bundle.frame_times[int(idx)][best_frame])
             else:
                 best_frame = 0
@@ -175,12 +184,12 @@ class RetrievalService:
                 video.manual_tags,
             )
             signals = build_signals(
-                coarse=float(scores[int(idx)]),
-                fine=float(fine_scores[int(idx)]),
+                coarse=item.coarse_score,
+                fine=item.fine_score,
                 title=float(text_scores[int(idx)]),
                 manual=float(tag_bonus[int(idx)]),
                 clip=float(clip_scores[int(idx)]),
-                final=float(fused[int(idx)]),
+                final=item.score,
             )
             reasons = build_search_reasons(
                 matched,
@@ -194,9 +203,9 @@ class RetrievalService:
                 SearchHit(
                     video_id=video_id,
                     title=video.title,
-                    score=float(min(1.0, fused[idx])),
-                    coarse_score=float(scores[int(idx)]),
-                    fine_score=float(fine_scores[int(idx)]),
+                    score=float(min(1.0, item.score)),
+                    coarse_score=item.coarse_score,
+                    fine_score=item.fine_score,
                     duration_s=video.duration_s,
                     thumb_url=f"/api/videos/{video_id}/thumb/1",
                     stream_url=f"/api/videos/{video_id}/stream",
@@ -214,8 +223,10 @@ class RetrievalService:
         took_ms = (time.perf_counter() - started) * 1000
         cpu_s = time.process_time() - cpu_started
         notes: list[str] = list(encoding.notes)
-        if degraded:
-            notes.append("帧级精排暂不可用，已降级为视频级检索")
+        if mode == "two_stage" and any(item.best_frame_index < 0 for item in ranked):
+            notes.append("部分视频无有效帧，使用视频级分数")
+        if pure:
+            notes.append("纯向量对照：已关闭标题、标签、CLIP 附加信号及反馈")
         if feedback_rows:
             notes.append(f"已应用 {len(feedback_rows)} 条用户反馈")
         if not hits:
@@ -225,7 +236,7 @@ class RetrievalService:
             query=query,
             normalized_query=" ".join(query.lower().split()),
             hits=hits,
-            total_candidates=bundle.size,
+            total_candidates=min(len(set(bundle.video_ids) & ready_videos.keys()), max(k, candidate_k)),
             took_ms=took_ms,
             mode=mode,
             alpha=alpha_value,
@@ -239,8 +250,23 @@ class RetrievalService:
         metrics.observe("search_cpu_seconds", cpu_s)
         metrics.incr("search_energy_joules", cpu_s * CPU_WATTS)
         metrics.gauge("last_search_ms", took_ms)
-        self.cache.set(cache_key, outcome)
+        if use_cache:
+            self.cache.set(cache_key, outcome)
         return outcome
+
+    def _vector_snapshot(self, bundle: IndexBundle) -> VectorRetriever:
+        key = (id(bundle), bundle.version, self.settings.enable_faiss)
+        with self._snapshot_lock:
+            if self._snapshot_key != key:
+                try:
+                    bundle.validate()
+                    snapshot = VectorRetriever(bundle.video_ids, bundle.video_vecs, bundle.frame_vecs,
+                                               backend="auto" if self.settings.enable_faiss else "numpy")
+                except ValueError as exc:
+                    raise ServiceUnavailableError("索引特征或 ID 映射不合法", hint="请重新建立索引") from exc
+                self._snapshot = snapshot
+                self._snapshot_key = key
+            return self._snapshot
 
     def similar(self, video_id: str, k: int = 6) -> list[SearchHit]:
         encoder = self.provider.require()
@@ -250,9 +276,10 @@ class RetrievalService:
         index_of = {vid: i for i, vid in enumerate(bundle.video_ids)}
         if video_id not in index_of:
             return []
-        base = bundle.video_vecs[index_of[video_id]]
-        scores = bundle.video_vecs @ base
-        order = np.argsort(-scores)
+        snapshot = self._vector_snapshot(bundle)
+        base = snapshot.videos[index_of[video_id]]
+        scores = snapshot.videos @ base
+        order = sorted(range(bundle.size), key=lambda row: (-float(scores[row]), bundle.video_ids[row]))
         ready = {video.id: video for video in self.videos.all_ready()}
         hits: list[SearchHit] = []
         for idx in order:
@@ -321,6 +348,7 @@ class RetrievalService:
         rows: Iterable[dict],
         bundle: IndexBundle,
         index_of: dict[str, int],
+        video_vectors: np.ndarray | None = None,
     ) -> np.ndarray:
         positives: list[np.ndarray] = []
         negatives: list[np.ndarray] = []
@@ -328,7 +356,8 @@ class RetrievalService:
             idx = index_of.get(row["video_id"])
             if idx is None:
                 continue
-            (positives if row["label"] > 0 else negatives).append(bundle.video_vecs[idx])
+            vectors = bundle.video_vecs if video_vectors is None else video_vectors
+            (positives if row["label"] > 0 else negatives).append(vectors[idx])
         if not positives and not negatives:
             return qvec
         adjusted = qvec.astype(np.float32).copy()
@@ -364,14 +393,15 @@ class RetrievalService:
         )
 
     def stats(self) -> dict:
-        return {"cache": self.cache.stats()}
+        return {"cache": self.cache.stats(),
+                "vector_backend": self._snapshot.backend if self._snapshot is not None else "not_loaded"}
 
 
 def _text_scores(bundle: IndexBundle, query: np.ndarray) -> np.ndarray:
     """标题信号：索引中预计算的标题概念向量与查询的余弦相似度。"""
     if bundle.text_vecs is None or bundle.text_vecs.shape[0] != bundle.size:
         return np.zeros(bundle.size, dtype=np.float32)
-    return (bundle.text_vecs @ query).astype(np.float32)
+    return (normalize_vectors(bundle.text_vecs) @ query).astype(np.float32)
 
 
 def _top_concepts(vector: np.ndarray, concept_ids: list[str], top: int) -> list[ConceptScore]:

@@ -36,13 +36,17 @@ def search(
     q: str = Query(..., min_length=1, max_length=200, description="自然语言描述，中英文均可"),
     k: int = Query(8, ge=1, le=48),
     mode: str = Query("two_stage", pattern="^(two_stage|single)$"),
-    alpha: float | None = Query(None, ge=0.05, le=0.95, description="粗排权重；越大越偏向视频级分数"),
+    alpha: float | None = Query(None, ge=0.0, le=1.0, description="粗排权重；越大越偏向视频级分数"),
+    candidate_k: int | None = Query(None, ge=1, le=100000, description="粗排候选数，实际至少覆盖 k"),
+    rerank: bool | None = Query(None, description="兼容开关；设置时覆盖 mode"),
+    pure: bool = Query(False, description="纯向量对照，关闭附加信号与用户反馈"),
     container=Depends(get_container),
 ):
     retry_after = limiter.check(f"search:{client_key(request)}", container.settings.rate_search_per_min)
     if retry_after is not None:
         raise RateLimitError("搜索过于频繁，请稍后再试", details={"retry_after": retry_after})
-    outcome = container.retrieval.search(q, k=k, mode=mode, alpha=alpha)
+    outcome = container.retrieval.search(q, k=k, mode=mode, alpha=alpha,
+                                         candidate_k=candidate_k, rerank=rerank, pure=pure)
     return _to_schema(outcome)
 
 

@@ -37,8 +37,8 @@
               <option>6</option><option selected>8</option><option>12</option><option>20</option>
             </select>
           </label>
-          <label>融合系数 α <output id="alpha-value">0.55</output>
-            <input id="alpha" type="range" min="0.05" max="0.95" step="0.05" value="0.55">
+          <label>融合系数 α <output id="alpha-value">{{ '%.2f'|format(default_alpha) }}</output>
+            <input id="alpha" type="range" min="0" max="1" step="0.05" value="{{ default_alpha }}">
           </label>
         </div>
       </details>

@@ -14,6 +14,7 @@ import os
 import shutil
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,27 @@ class IndexBundle:
     def dim(self) -> int:
         return int(self.video_vecs.shape[1]) if self.video_vecs.ndim == 2 else 0
 
+    def validate(self) -> None:
+        """Reject inconsistent mappings before saving or exposing a snapshot."""
+        n, d = self.size, self.dim
+        if any(not isinstance(vid, str) or not vid for vid in self.video_ids):
+            raise ValueError("invalid_video_id")
+        if len(set(self.video_ids)) != n:
+            raise ValueError("duplicate_video_id")
+        if d == 0 or self.video_vecs.shape != (n, d):
+            raise ValueError("shape_mismatch")
+        if self.concept_ids and (len(self.concept_ids) != d or len(set(self.concept_ids)) != d):
+            raise ValueError("concept_mapping_mismatch")
+        if self.frame_vecs.ndim != 3 or self.frame_vecs.shape[::2] != (n, d):
+            raise ValueError("frame_shape_mismatch")
+        if self.frame_times.shape != self.frame_vecs.shape[:2]:
+            raise ValueError("time_shape_mismatch")
+        if self.text_vecs is not None and self.text_vecs.shape != (n, d):
+            raise ValueError("text_shape_mismatch")
+        for array in (self.video_vecs, self.frame_vecs, self.frame_times, self.text_vecs):
+            if array is not None and not np.isfinite(array).all():
+                raise ValueError("nonfinite_vectors")
+
     @classmethod
     def empty(cls, concept_ids: list[str]) -> "IndexBundle":
         return cls(
@@ -65,8 +87,10 @@ class IndexStore:
         self.backups_dir.mkdir(parents=True, exist_ok=True)
 
     def save(self, bundle: IndexBundle, *, keep_backups: int = 3) -> str:
+        bundle.validate()
         with self._lock:
-            version = f"{int(time.time())}-{bundle.size}"
+            # Same-size rebuilds within one second must invalidate query caches.
+            version = f"{time.time_ns()}-{uuid.uuid4().hex[:8]}-{bundle.size}"
             # 注意：np.savez 会给不带 .npz 后缀的路径追加后缀，因此临时名必须以 .npz 结尾
             tmp = self.bundle_path.with_name(f"index.tmp-{os.getpid()}.npz")
             np.savez(
@@ -130,7 +154,7 @@ class IndexStore:
                         np.asarray(data["text_vecs"], dtype=np.float32)
                         if "text_vecs" in data
                         else np.zeros(
-                            (len(data["video_ids"]), len(meta.get("concept_ids", []))), dtype=np.float32
+                            data["video_vecs"].shape, dtype=np.float32
                         )
                     ),
                     concept_ids=list(meta.get("concept_ids", [])),
@@ -141,10 +165,12 @@ class IndexStore:
                 )
         except (OSError, ValueError, KeyError) as exc:
             return None, f"load_error:{type(exc).__name__}"
-        if bundle.video_vecs.shape[0] != len(bundle.video_ids):
-            return None, "shape_mismatch"
-        if bundle.text_vecs is not None and bundle.text_vecs.shape[0] != len(bundle.video_ids):
-            return None, "text_shape_mismatch"
+        try:
+            bundle.validate()
+        except ValueError as exc:
+            return None, str(exc)
+        if meta.get("count", bundle.size) != bundle.size or meta.get("dim", bundle.dim) != bundle.dim:
+            return None, "meta_shape_mismatch"
         return bundle, "ok"
 
     def _prune_backups(self, keep: int) -> None:

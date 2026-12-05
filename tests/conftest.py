@@ -14,13 +14,11 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.config import Settings  # noqa: E402
-from backend.main import create_app  # noqa: E402
 
 
 def write_video(path: Path, *, seconds: float = 2.0, color=(30, 120, 200), moving: bool = True) -> Path:
@@ -55,11 +53,15 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture()
 def app(settings: Settings):
+    from backend.main import create_app
+
     return create_app(settings)
 
 
 @pytest.fixture()
 def client(app):
+    from fastapi.testclient import TestClient
+
     with TestClient(app) as test_client:
         yield test_client
 
@@ -69,7 +71,7 @@ def sample_video(tmp_path: Path) -> Path:
     return write_video(tmp_path / "sample.mp4")
 
 
-def wait_job(client: TestClient, job_id: str, timeout: float = 30.0) -> dict:
+def wait_job(client, job_id: str, timeout: float = 30.0) -> dict:
     import time
 
     deadline = time.time() + timeout

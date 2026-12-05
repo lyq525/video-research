@@ -71,7 +71,7 @@ class Settings:
     default_top_k: int = 8
     max_top_k: int = 48
     candidate_k: int = 20
-    alpha: float = 0.55
+    alpha: float = 0.4
     concept_temperature: float = 0.12
     min_score: float = 0.05
     query_cache_size: int = 256
@@ -211,7 +211,7 @@ class Settings:
             max_upload_mb=_env_int("VIDSCOPE_MAX_UPLOAD_MB", 200),
             max_duration_s=_env_int("VIDSCOPE_MAX_DURATION_S", 180),
             candidate_k=max(1, _env_int("VIDSCOPE_CANDIDATES", 20)),
-            alpha=min(0.95, max(0.05, _env_float("VIDSCOPE_ALPHA", 0.55))),
+            alpha=min(1.0, max(0.0, _env_float("VIDSCOPE_ALPHA", 0.4))),
             manual_tag_weight=min(1.0, max(0.0, _env_float("VIDSCOPE_MANUAL_TAG_WEIGHT", 0.35))),
             text_signal_weight=min(1.0, max(0.0, _env_float("VIDSCOPE_TEXT_WEIGHT", 0.20))),
             enable_ocr=_env_bool("VIDSCOPE_OCR", True),

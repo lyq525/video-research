@@ -1,5 +1,7 @@
 # 视界 VidScope
 
+成员 A 检索补充：独立运行 `python -m scripts.compare_retrieval`，使用随机 512 维特征验证单阶段/两阶段流程，不下载数据或模型。与原 OpenCLIP 方案的差异、接口和各组员衔接见 [组长 A 检查与衔接说明](docs/LEADER_A_HANDOFF.md)。原 README 中的实验数字来自仓库历史记录，本次算法调整后需要重新评测。
+
 **用一句自然语言，检索本地视频库。**
 轻量、可解释、完全离线：默认不接入云端 API 或生成式 LLM；可选本地 CLIP 增强。
 
