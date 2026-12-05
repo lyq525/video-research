@@ -48,6 +48,20 @@ def test_candidate_count_expands_to_top_k_and_caps_at_library_size():
     assert [hit.video_id for hit in hits] == ["b"]
 
 
+def test_explicit_candidate_union_can_lift_beyond_visual_top_k():
+    retriever = engine(videos=[[1, 0], [0, 1], [0.7, 0.7]], frames=np.zeros((3, 0, 2)), ids=["a", "b", "c"])
+    # 视觉 Top-1 是 a；b 不在视觉候选，但由附加信号候选集带入，并靠 bonus 排到第一。
+    hits = retriever.search(
+        [1, 0], top_k=2, candidate_k=1, candidate_ids={"b", "c"}, bonuses=[0, 0, 1.0]
+    )
+    assert [hit.video_id for hit in hits] == ["c", "b"]
+    assert hits[0].score > hits[1].score
+
+
+def test_empty_explicit_candidate_set_returns_empty():
+    assert engine().search([1, 0], candidate_ids=set()) == []
+
+
 def test_scaled_input_becomes_float32_cosine_without_mutating_source():
     videos = np.array([[4., 3.], [6., 8.]], dtype=np.float64)
     original = videos.copy()

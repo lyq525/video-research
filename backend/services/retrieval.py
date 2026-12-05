@@ -36,6 +36,11 @@ from .reranker import VectorRetriever, normalize_vectors
 # 能耗估算：以 15W 的 CPU 封装功耗为保守估计（仅用于相对比较，不作为精确计量）
 CPU_WATTS = 15.0
 
+# 标题信号只在视觉不确定时生效，避免视觉已很确定时被标题噪声带偏。
+# 阈值针对 L2 归一化后的视觉余弦分数。
+TEXT_GATE_LOW = 0.45
+TEXT_GATE_HIGH = 0.65
+
 
 class RetrievalService:
     def __init__(
@@ -154,13 +159,45 @@ class RetrievalService:
             if self.clip_signal is not None and not pure
             else np.zeros(bundle.size, dtype=np.float32)
         )
+        # 候选集：视觉 Top-N ∪ 标题 Top-N ∪ CLIP Top-N ∪ 标签 Top-N。
+        # 这样附加信号仍能"召回"视觉候选外的视频，而不是只能在 Top-N 内重排。
+        visual_candidates = snapshot.search(
+            qvec, top_k=candidate_k, candidate_k=candidate_k, rerank=False,
+            alpha=1.0, eligible_ids=ready_videos,
+        )
+        visual_ids = {item.video_id for item in visual_candidates}
+        if pure:
+            candidate_ids = None
+            total_candidates = len(visual_ids)
+        else:
+            candidate_ids = set(visual_ids)
+            if self.settings.text_signal_weight > 0:
+                candidate_ids.update(_top_signal_ids(text_scores, candidate_k, bundle.video_ids, ready_videos))
+            if self.settings.clip_signal_weight > 0:
+                candidate_ids.update(_top_signal_ids(clip_scores, candidate_k, bundle.video_ids, ready_videos))
+            if self.settings.manual_tag_weight > 0 and np.any(tag_bonus > 0):
+                candidate_ids.update(_top_signal_ids(tag_bonus, candidate_k, bundle.video_ids, ready_videos))
+            total_candidates = len(candidate_ids)
+        text_gate = np.ones(bundle.size, dtype=np.float32)
+        if not pure and self.settings.text_signal_weight > 0 and candidate_ids:
+            candidate_rows = [index_of[video_id] for video_id in candidate_ids if video_id in index_of]
+            if candidate_rows:
+                coarse_candidate = snapshot.videos[candidate_rows] @ qvec
+                text_gate = np.zeros(bundle.size, dtype=np.float32)
+                text_gate[candidate_rows] = np.clip(
+                    (TEXT_GATE_HIGH - coarse_candidate) / (TEXT_GATE_HIGH - TEXT_GATE_LOW),
+                    0.0,
+                    1.0,
+                ).astype(np.float32)
         bonus = (self.settings.manual_tag_weight * tag_bonus
-            + self.settings.text_signal_weight * text_scores
+            + self.settings.text_signal_weight * text_scores * text_gate
             + self.settings.clip_signal_weight * clip_scores
         )
         ranked = snapshot.search(qvec, top_k=k, candidate_k=candidate_k,
                                  rerank=mode == "two_stage", alpha=alpha_value,
-                                 eligible_ids=ready_videos, bonuses=bonus)
+                                 eligible_ids=ready_videos, bonuses=bonus,
+                                 candidate_ids=candidate_ids)
+        max_final = max((item.score for item in ranked if item.video_id in ready_videos), default=0.0)
         hits: list[SearchHit] = []
         for item in ranked:
             idx = item.row
@@ -203,7 +240,11 @@ class RetrievalService:
                 SearchHit(
                     video_id=video_id,
                     title=video.title,
-                    score=float(min(1.0, item.score)),
+                    score=(
+                        max(0.0, min(1.0, item.score / max_final))
+                        if max_final > 0
+                        else 0.0
+                    ),
                     coarse_score=item.coarse_score,
                     fine_score=item.fine_score,
                     duration_s=video.duration_s,
@@ -236,7 +277,7 @@ class RetrievalService:
             query=query,
             normalized_query=" ".join(query.lower().split()),
             hits=hits,
-            total_candidates=min(len(set(bundle.video_ids) & ready_videos.keys()), max(k, candidate_k)),
+            total_candidates=total_candidates,
             took_ms=took_ms,
             mode=mode,
             alpha=alpha_value,
@@ -395,6 +436,22 @@ class RetrievalService:
     def stats(self) -> dict:
         return {"cache": self.cache.stats(),
                 "vector_backend": self._snapshot.backend if self._snapshot is not None else "not_loaded"}
+
+
+def _top_signal_ids(
+    scores: np.ndarray,
+    k: int,
+    video_ids: list[str],
+    ready_videos: dict,
+) -> list[str]:
+    """按附加信号取 Top-k，只返回已就绪且在索引中的视频。"""
+    pairs = [
+        (float(scores[index]), video_ids[index])
+        for index in range(min(len(video_ids), len(scores)))
+        if scores[index] > 0 and video_ids[index] in ready_videos
+    ]
+    pairs.sort(key=lambda item: (-item[0], item[1]))
+    return [video_id for _, video_id in pairs[:k]]
 
 
 def _text_scores(bundle: IndexBundle, query: np.ndarray) -> np.ndarray:
