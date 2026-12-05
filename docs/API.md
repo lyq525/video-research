@@ -9,17 +9,18 @@
 
 ## 检索
 
-`GET /api/search?q=海边日落&k=8&mode=two_stage&alpha=0.4&candidate_k=20`
+`GET /api/search?q=海边日落&k=8&mode=two_stage&alpha=0.55&candidate_k=20`
 
 成员 A 检索参数补充：
 
 - `mode=single|two_stage` 保持原用法；可选 `rerank=false|true` 覆盖 `mode`。
 - `candidate_k` 为正整数（HTTP 上限 100000），默认读取 `VIDSCOPE_CANDIDATES=20`。
   实际候选数为 `min(已就绪且在索引中的视频数, max(k, candidate_k))`，先排除失效视频，再取候选。
-- `alpha` 范围 `[0,1]`，默认 0.4；0 表示只用帧级分数，1 表示只用粗排分数。
+- `alpha` 范围 `[0,1]`，默认 0.55；0 表示只用帧级分数，1 表示只用粗排分数。
 - `pure=true` 关闭标题、人工标签、CLIP 附加信号与用户反馈，供 F 公平比较两种算法；默认 false 保留已有信号。
-- `total_candidates` 现在表示实际候选数；`k` 仍为返回结果数。空库在模型已就绪时返回空列表；模型缺失仍返回 503。
-- 结果只来自粗排候选集，标题/标签等附加信号只调整候选内部顺序。
+- `total_candidates` 现在表示实际进入精排的候选并集大小（视觉 ∪ 标题 ∪ CLIP ∪ 标签，最多约 4×candidate_k）；`k` 仍为返回结果数。空库在模型已就绪时返回空列表；模型缺失仍返回 503。
+- 结果候选集是 `视觉 Top-N ∪ 标题 Top-N ∪ CLIP Top-N ∪ 标签 Top-N`；标题只在视觉分数较低时生效（置信门），避免高置信视觉被标题带偏。
+- `results[].score` 是**按本次结果最高分归一的相对分**（0–1，最高为 1）；原始未截断融合分见 `signals` 中 `final`。
 - Python 评估可传 `use_cache=False`，同时关闭缓存读取与写入。HTTP 未新增缓存开关。
 
 独立向量接口、特征契约和 B—F 衔接事项见 `docs/LEADER_A_HANDOFF.md`。

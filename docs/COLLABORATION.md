@@ -85,7 +85,7 @@ setup 会做四件事：
     make test
     curl http://127.0.0.1:8000/health/ready
 
-应该看到 52 项测试通过、health 返回 ok 且 index.videos 大于 0。
+应该看到 79 项测试通过、health 返回 ok 且 index.videos 大于 0。
 
 ---
 

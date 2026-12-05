@@ -15,9 +15,9 @@
 | 可集成性 | 外部标注/评测工具接入 | 统一接口、服务发现（OpenAPI）、接口裁剪、事件通知 | `api/*`, `services/events.py`, `encoder/ports.py` | OpenAPI、JSON 导出、Webhook |
 | 可修改性 | 替换编码器、新增概念 | 封装、限制依赖、中介、抽象公共服务、延迟绑定 | `container.py`, `encoder/ports.py`, `concepts.json`, `config.py` | 端口替换测试、配置化参数 |
 | 性能 | Top-8 检索 P95 达标 | 两阶段、候选上限、向量化、缓存、异步、压缩 | `services/retrieval.py`, `jobs.py`, `main.py` | P50/P95、单/两阶段对照实验 |
-| 安全性 | 恶意上传、路径穿越、请求洪泛 | 识别/认证/授权、限制访问、限制暴露面、审计、反应 | `core/security.py`, `services/media.py`, `api/*` | 52 项测试、CSP/安全头、限流 |
+| 安全性 | 恶意上传、路径穿越、请求洪泛 | 识别/认证/授权、限制访问、限制暴露面、审计、反应 | `core/security.py`, `services/media.py`, `api/*` | 79 项测试、CSP/安全头、限流 |
 | 防护性 | 损坏媒体、恶意索引文件、磁盘写满 | 沙箱解析、资源上限、完整性校验、原子写、隔离、备份 | `services/media.py`, `repository/index_store.py`, `core/errors.py` | 隔离区、SHA-256、`allow_pickle=False` |
-| 可测试性 | 新成员快速补测 | 端口注入、测试替身、状态本地化、限制不确定性、断言 | `tests/`, `container.py`, `conftest.py` | 52 项自动化测试 |
+| 可测试性 | 新成员快速补测 | 端口注入、测试替身、状态本地化、限制不确定性、断言 | `tests/`, `container.py`, `conftest.py` | 79 项自动化测试 |
 | 易用性 | 新用户 2 分钟完成首次检索 | 支持用户主动（取消/重试）、系统主动（示例/解释/进度） | `frontend/*`, `api/jobs.py`, `services/retrieval.py` | 示例查询、概念解释、进度条、键盘快捷键 |
 
 ---
@@ -366,7 +366,7 @@ quarantine 目录与审计记录。
 | **Limit Structural Complexity** | 分层 + 无循环依赖；模块职责单一 |
 | **可观测** | `/metrics`、结构化日志、请求 ID，失败可定位 |
 
-**验证**：`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q` → 52 passed；
+**验证**：`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q` → 79 passed；
 覆盖文本匹配、特征形状/确定性、索引校验、限流、上传全链路、任务重试与恢复。
 
 **权衡**：未做浏览器端 E2E（Playwright）与真实 GPU 环境测试；前端逻辑以手工验收为主。

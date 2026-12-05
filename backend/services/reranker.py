@@ -72,7 +72,8 @@ class VectorRetriever:
                 self.backend = "faiss"
 
     def search(self, query, *, top_k=5, candidate_k=20, rerank=True, alpha=0.4,
-               eligible_ids: Iterable[str] | None = None, bonuses=None) -> list[VectorHit]:
+               eligible_ids: Iterable[str] | None = None, bonuses=None,
+               candidate_ids: Iterable[str] | None = None) -> list[VectorHit]:
         for name, value in (("top_k", top_k), ("candidate_k", candidate_k)):
             if isinstance(value, bool) or not isinstance(value, Integral) or value < 1:
                 raise ValueError(f"{name} must be a positive integer")
@@ -84,33 +85,52 @@ class VectorRetriever:
         if query.shape != (self.dim,):
             raise ValueError("query dimension does not match index")
         q = normalize_vectors(query)
+        if not np.any(q):
+            return []
         allowed = set(self.video_ids) if eligible_ids is None else set(eligible_ids)
         eligible = np.array([vid in allowed for vid in self.video_ids], dtype=bool)
-        count = min(int(eligible.sum()), max(top_k, candidate_k))
-        if not count or not np.any(q):
-            return []
         bonus = np.zeros(len(self.video_ids), dtype=np.float32) if bonuses is None else np.asarray(bonuses)
         if bonus.shape != (len(self.video_ids),) or not np.isfinite(bonus).all():
             raise ValueError("bonuses must be finite and aligned with video_ids")
-        if self._index is None:
-            scores = self.videos @ q
-            rows = np.flatnonzero(eligible)
+
+        pairs: list[tuple[int, float]] = []
+        if candidate_ids is not None:
+            # Candidate union supplied by the service (visual u title u CLIP u tags).
+            # Its size is managed by the caller; do not silently shrink it here.
+            selected = set(candidate_ids)
+            rows = np.array(
+                [index for index, video_id in enumerate(self.video_ids)
+                 if video_id in selected and eligible[index]],
+                dtype=np.int64,
+            )
+            if rows.size == 0:
+                return []
+            coarse_values = self.videos[rows] @ q
+            pairs = [(int(row), float(value)) for row, value in zip(rows, coarse_values)]
         else:
-            # Include room for excluded IDs and one boundary tie probe.
-            fetch = min(len(self.video_ids), count + int((~eligible).sum()) + 1)
-            distances, positions = self._index.search(q[None, :], fetch)
-            scores = np.full(len(self.video_ids), -np.inf, dtype=np.float32)
-            scores[positions[0]] = distances[0]
-            rows = positions[0][eligible[positions[0]]]
-            # IndexFlatIP does not specify ordering among equal scores. Resolve
-            # cutoff ties using the stable video ID, as the NumPy backend does.
-            if len(rows) > count and scores[rows[count - 1]] == scores[rows[count]]:
+            count = min(int(eligible.sum()), max(top_k, candidate_k))
+            if not count:
+                return []
+            if self._index is None:
                 scores = self.videos @ q
                 rows = np.flatnonzero(eligible)
-        rows = sorted(rows, key=lambda row: (-float(scores[row]), self.video_ids[row]))[:count]
+            else:
+                # Include room for excluded IDs and one boundary tie probe.
+                fetch = min(len(self.video_ids), count + int((~eligible).sum()) + 1)
+                distances, positions = self._index.search(q[None, :], fetch)
+                scores = np.full(len(self.video_ids), -np.inf, dtype=np.float32)
+                scores[positions[0]] = distances[0]
+                rows = positions[0][eligible[positions[0]]]
+                # IndexFlatIP does not specify ordering among equal scores. Resolve
+                # cutoff ties using the stable video ID, as the NumPy backend does.
+                if len(rows) > count and scores[rows[count - 1]] == scores[rows[count]]:
+                    scores = self.videos @ q
+                    rows = np.flatnonzero(eligible)
+            rows = sorted(rows, key=lambda row: (-float(scores[row]), self.video_ids[row]))[:count]
+            pairs = [(int(row), float(scores[int(row)])) for row in rows]
+
         hits = []
-        for row in rows:
-            coarse = float(scores[row])
+        for row, coarse in pairs:
             fine, best = coarse, -1
             if rerank and self.valid_frames[row].any():
                 similarities = self.frames[row] @ q
