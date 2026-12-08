@@ -1,5 +1,7 @@
 # 组长 A 检查与衔接说明
 
+> 当前进度以 [2026-12-08 代码交接](OFFLINE_CODE_HANDOFF.md) 和 [OpenCLIP/Vue3 说明](OPENCLIP_VUE3.md) 为准。下面是初次检查记录；其中“尚无 Vue3、OpenCLIP 适配、磁盘 FAISS”等描述已由后续实现取代。
+
 检查日期：2026 年 12 月 3 日。基线提交：36b6bcc79f6f45ae21da651dbc6aac47009055c8。
 
 源码位于 Windows 实际桌面的 `C:\Users\xjh\Desktop\video-research`。基线工作区干净。

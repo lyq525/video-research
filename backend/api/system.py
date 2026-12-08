@@ -24,11 +24,13 @@ def stats(container=Depends(get_container)):
 
 @router.get("/concepts", response_model=list[ConceptInfoOut])
 def concepts(container=Depends(get_container)):
+    if container.settings.encoder_backend == "openclip":
+        return []
     return [ConceptInfoOut(**item) for item in container.lexicon.info()]
 
 
 @router.get("/examples")
-def examples():
+def examples(container=Depends(get_container)):
     return {
         "groups": [
             {
@@ -59,7 +61,8 @@ def examples():
                 ],
             },
         ],
-        "tips": "支持中英文；可组合‘主体 + 场景 + 动作’，例如‘海边奔跑的狗’。",
+        "tips": ("OpenCLIP ViT-B/32 当前以英文查询验收" if container.settings.encoder_backend == "openclip"
+                 else "支持中英文，可组合主体、场景与动作"),
     }
 
 

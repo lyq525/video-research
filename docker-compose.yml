@@ -1,14 +1,22 @@
 services:
   vids:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_MODEL_RUNTIME: "${INSTALL_MODEL_RUNTIME:-0}"
     image: vids:1.0.0
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       VIDSCOPE_ENV: prod
       VIDSCOPE_WORKERS: "2"
       VIDSCOPE_API_KEY: "${VIDSCOPE_API_KEY:-}"
       VIDSCOPE_MAX_UPLOAD_MB: "200"
+      VIDSCOPE_ENCODER: openclip
+      VIDSCOPE_OPENCLIP_WEIGHTS: /app/data/models/open_clip_model.safetensors
+      VIDSCOPE_DEVICE: "${VIDSCOPE_DEVICE:-cpu}"
+      VIDSCOPE_FRAMES: "8"
+      VIDSCOPE_ALPHA: "0.4"
     volumes:
       - ./data:/app/data
     restart: unless-stopped

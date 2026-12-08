@@ -33,8 +33,8 @@ def _to_schema(outcome) -> SearchOut:
 @router.get("/search", response_model=SearchOut)
 def search(
     request: Request,
-    q: str = Query(..., min_length=1, max_length=200, description="自然语言描述，中英文均可"),
-    k: int = Query(8, ge=1, le=48),
+    q: str = Query(..., min_length=1, max_length=200, description="自然语言描述；OpenCLIP 基线使用英文查询"),
+    k: int = Query(5, ge=1, le=48),
     mode: str = Query("two_stage", pattern="^(two_stage|single)$"),
     alpha: float | None = Query(None, ge=0.0, le=1.0, description="粗排权重；越大越偏向视频级分数"),
     candidate_k: int | None = Query(None, ge=1, le=100000, description="粗排候选数，实际至少覆盖 k"),

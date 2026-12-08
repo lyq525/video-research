@@ -50,6 +50,10 @@ class IndexService:
         self.last_build_ms = 0.0
         self.last_error = ""
 
+    def _empty(self, concepts=None):
+        ids = ([] if self.settings.encoder_backend == "openclip" else self.lexicon.concept_ids) if concepts is None else concepts
+        return IndexBundle.empty(ids, self.settings.embedding_dim if not ids else len(ids))
+
     # ------------------------------------------------------------------ 读取
     def get_bundle(self) -> IndexBundle | None:
         return self._bundle
@@ -70,7 +74,7 @@ class IndexService:
             if self.videos.ready_ids():
                 self._rebuild_locked()
             else:
-                self._bundle = IndexBundle.empty(self.lexicon.concept_ids)
+                self._bundle = self._empty()
             return self._bundle
 
     # ------------------------------------------------------------------ 重建
@@ -85,8 +89,10 @@ class IndexService:
         encoder = self.provider.get()
         ready = self.videos.all_ready()
         if encoder is None:
-            bundle = IndexBundle.empty(self.lexicon.concept_ids)
-            self.store.save(bundle)
+            # Never overwrite a usable persisted index when weights are absent.
+            if self.settings.encoder_backend == "openclip":
+                self.provider.require()
+            bundle = self._empty()
             self._bundle = bundle
             metrics.gauge("index_videos", 0)
             return bundle
@@ -106,12 +112,17 @@ class IndexService:
                 with np.load(path, allow_pickle=False) as data:
                     frames = np.asarray(data["frames"], dtype=np.float32)
                     times = np.asarray(data["times"], dtype=np.float32)
+                    if self.settings.encoder_backend == "openclip" and (
+                        "encoder_version" not in data or str(data["encoder_version"][0]) != encoder.meta.version
+                    ):
+                        raise ValueError("Cached features use different weights; re-extract this video")
                 if frames.size == 0:
                     skipped += 1
                     continue
                 video_vec = encoder.encode_video(frames)
                 frame_vec = encoder.encode_frames(frames)
-                text_vec = encode_title(encoder, video.title, len(encoder.concept_ids))
+                text_vec = (np.zeros(512, dtype=np.float32) if self.settings.encoder_backend == "openclip"
+                            else encode_title(encoder, video.title, len(encoder.concept_ids)))
                 # 模型更新后重建索引时，同步刷新自动标注，避免 UI 展示过期概念
                 self.videos.set_concepts(video.id, encoder.explain(video_vec, top=6))
             except Exception:
@@ -135,7 +146,10 @@ class IndexService:
                 model_version=encoder.meta.version,
             )
         else:
-            bundle = IndexBundle.empty(encoder.concept_ids)
+            if skipped and self.settings.encoder_backend == "openclip":
+                raise ValidationError("没有可用的 OpenCLIP 缓存，请重新提取视频特征；旧索引未覆盖")
+            bundle = self._empty(encoder.concept_ids)
+        self.last_error = f"skipped_features:{skipped}" if skipped else ""
         version = self.store.save(bundle)
         self._bundle = bundle
         self.last_build_ms = (time.perf_counter() - started) * 1000
@@ -168,7 +182,7 @@ class IndexService:
             current = self._bundle
             if current is None:
                 current, _ = self.store.load()
-            current = current or IndexBundle.empty(concept_ids)
+            current = current or IndexBundle.empty(concept_ids, int(video_vec.shape[0]))
             if current.size and (current.concept_ids != concept_ids or current.model_version != model_version):
                 raise ValueError("model/concept mapping changed; rebuild index before adding vectors")
             dim = int(video_vec.shape[0])
@@ -216,6 +230,28 @@ class IndexService:
             logger.info("index append version=%s size=%s", version, bundle.size)
             return bundle
 
+    def remove(self, video_id: str) -> IndexBundle | None:
+        """Remove cached vectors without requiring model weights."""
+        with self._lock:
+            bundle = self._bundle
+            if bundle is None:
+                bundle, _ = self.store.load()
+            if bundle is None or video_id not in bundle.video_ids:
+                return bundle
+            keep = [i for i, vid in enumerate(bundle.video_ids) if vid != video_id]
+            updated = replace(
+                bundle, video_ids=[bundle.video_ids[i] for i in keep],
+                video_vecs=bundle.video_vecs[keep].copy(),
+                frame_vecs=bundle.frame_vecs[keep].copy(),
+                frame_times=bundle.frame_times[keep].copy(),
+                text_vecs=None if bundle.text_vecs is None else bundle.text_vecs[keep].copy(),
+                faiss_index=None,
+            )
+            self.store.save(updated)
+            self._bundle = updated
+            metrics.gauge("index_videos", updated.size)
+            return updated
+
     def update_text(self, video_id: str, text_vec: np.ndarray) -> IndexBundle | None:
         """文本管道完成后只替换该视频的标题/文本向量，O(N) 保存，不重编码视觉。"""
         with self._lock:
@@ -246,6 +282,7 @@ class IndexService:
             "text_signal": bool(bundle and bundle.text_vecs is not None and float(np.abs(bundle.text_vecs).sum()) > 0),
             "last_build_ms": round(self.last_build_ms, 1),
             "last_error": self.last_error,
+            "faiss_persistence": self.store.faiss_status,
         }
 
 
@@ -329,9 +366,12 @@ class IngestService:
                 frame_vec = encoder.encode_frames(extracted.features)
                 concepts = encoder.explain(video_vec, top=6)
                 self.videos.set_concepts(video.id, concepts)
-                text_vec = encode_title(encoder, video.title, len(encoder.concept_ids))
+                text_vec = (np.zeros(512, dtype=np.float32) if self.settings.encoder_backend == "openclip"
+                            else encode_title(encoder, video.title, len(encoder.concept_ids)))
             except Exception:
                 logger.exception("concept encoding failed", extra={"video_id": video.id})
+                if self.settings.encoder_backend == "openclip":
+                    raise
                 video_vec = frame_vec = None
         progress(0.9)
 
@@ -364,7 +404,7 @@ class IngestService:
             if bundle is None:
                 from ..repository.index_store import IndexBundle
 
-                bundle = IndexBundle.empty(self.index.lexicon.concept_ids)
+                bundle = self.index._empty()
         progress(1.0)
         self.events.publish(
             "video.ready",

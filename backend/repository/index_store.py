@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from .faiss_store import FaissStore
 
 import numpy as np
 
@@ -34,6 +35,7 @@ class IndexBundle:
     version: str = ""
     built_at: str = ""
     meta: dict[str, Any] = field(default_factory=dict)
+    faiss_index: Any = field(default=None, repr=False, compare=False)
 
     @property
     def size(self) -> int:
@@ -65,14 +67,15 @@ class IndexBundle:
                 raise ValueError("nonfinite_vectors")
 
     @classmethod
-    def empty(cls, concept_ids: list[str]) -> "IndexBundle":
+    def empty(cls, concept_ids: list[str], dim: int | None = None) -> "IndexBundle":
+        dimension = dim or max(1, len(concept_ids))
         return cls(
             video_ids=[],
-            video_vecs=np.zeros((0, max(1, len(concept_ids))), dtype=np.float32),
-            frame_vecs=np.zeros((0, 0, max(1, len(concept_ids))), dtype=np.float32),
+            video_vecs=np.zeros((0, dimension), dtype=np.float32),
+            frame_vecs=np.zeros((0, 0, dimension), dtype=np.float32),
             frame_times=np.zeros((0, 0), dtype=np.float32),
             concept_ids=list(concept_ids),
-            text_vecs=np.zeros((0, max(1, len(concept_ids))), dtype=np.float32),
+            text_vecs=np.zeros((0, dimension), dtype=np.float32),
         )
 
 
@@ -82,7 +85,9 @@ class IndexStore:
         self.bundle_path = Path(bundle_path)
         self.meta_path = Path(meta_path)
         self.backups_dir = Path(backups_dir)
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
+        self.faiss_store = FaissStore(self.index_dir / "faiss")
+        self.faiss_status = "not_loaded"
         self.index_dir.mkdir(parents=True, exist_ok=True)
         self.backups_dir.mkdir(parents=True, exist_ok=True)
 
@@ -108,14 +113,6 @@ class IndexStore:
             digest = _sha256(tmp)
             os.replace(tmp, self.bundle_path)
 
-            if self.bundle_path.exists():
-                backup = self.backups_dir / f"index-{version}.npz"
-                try:
-                    shutil.copy2(self.bundle_path, backup)
-                except OSError:
-                    pass
-                self._prune_backups(keep_backups)
-
             payload = {
                 "version": version,
                 "sha256": digest,
@@ -130,21 +127,46 @@ class IndexStore:
             tmp_meta.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
             os.replace(tmp_meta, self.meta_path)
             bundle.version = version
+            bundle.built_at = payload["built_at"]
+            # Retain matching vectors, ID mapping, metadata and checksum.
+            # Interrupted live replacement is detected; recovery is explicit.
+            try:
+                shutil.copy2(self.bundle_path, self.backups_dir / f"index-{version}.npz")
+                shutil.copy2(self.meta_path, self.backups_dir / f"index-{version}.json")
+                self._prune_backups(keep_backups)
+            except OSError:
+                pass
+            try:
+                bundle.faiss_index, self.faiss_status = self.faiss_store.publish(bundle)
+            except (OSError, ValueError, RuntimeError):
+                # Auxiliary index export cannot invalidate a valid NPZ snapshot.
+                bundle.faiss_index, self.faiss_status = None, "export_failed"
             return version
 
     def load(self) -> tuple[IndexBundle | None, str]:
+        # Readers in this process never observe the two-file save half-way.
+        with self._lock:
+            return self._load_locked()
+
+    def _load_locked(self, bundle_path=None, meta_path=None) -> tuple[IndexBundle | None, str]:
         """返回 (bundle, reason)。reason 用于健康检查说明加载失败原因。"""
-        if not self.bundle_path.exists() or not self.meta_path.exists():
+        bundle_path = bundle_path or self.bundle_path
+        meta_path = meta_path or self.meta_path
+        if not bundle_path.exists() or not meta_path.exists():
             return None, "index_missing"
         try:
-            meta = json.loads(self.meta_path.read_text(encoding="utf-8"))
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if not isinstance(meta, dict):
+                return None, "meta_corrupt"
         except (OSError, json.JSONDecodeError):
             return None, "meta_corrupt"
         expected = meta.get("sha256", "")
-        if expected and _sha256(self.bundle_path) != expected:
-            return None, "checksum_mismatch"
+        if not isinstance(expected, str) or len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
+            return None, "meta_corrupt"
         try:
-            with np.load(self.bundle_path, allow_pickle=False) as data:
+            if expected and _sha256(bundle_path) != expected:
+                return None, "checksum_mismatch"
+            with np.load(bundle_path, allow_pickle=False) as data:
                 bundle = IndexBundle(
                     video_ids=[str(item) for item in data["video_ids"].tolist()],
                     video_vecs=np.asarray(data["video_vecs"], dtype=np.float32),
@@ -163,7 +185,7 @@ class IndexStore:
                     built_at=meta.get("built_at", ""),
                     meta=dict(meta.get("meta", {})),
                 )
-        except (OSError, ValueError, KeyError) as exc:
+        except (OSError, ValueError, KeyError, TypeError) as exc:
             return None, f"load_error:{type(exc).__name__}"
         try:
             bundle.validate()
@@ -171,13 +193,28 @@ class IndexStore:
             return None, str(exc)
         if meta.get("count", bundle.size) != bundle.size or meta.get("dim", bundle.dim) != bundle.dim:
             return None, "meta_shape_mismatch"
+        bundle.faiss_index, self.faiss_status = self.faiss_store.load(bundle)
         return bundle, "ok"
+
+    def restore(self, version: str) -> str:
+        """Explicit, checked restore; publish a fresh cache version."""
+        if not version or any(c not in "0123456789abcdefghijklmnopqrstuvwxyz-" for c in version):
+            raise ValueError("invalid_backup_version")
+        with self._lock:
+            bundle, reason = self._load_locked(
+                self.backups_dir / f"index-{version}.npz",
+                self.backups_dir / f"index-{version}.json",
+            )
+            if bundle is None:
+                raise ValueError(f"backup_unusable:{reason}")
+            return self.save(bundle)
 
     def _prune_backups(self, keep: int) -> None:
         backups = sorted(self.backups_dir.glob("index-*.npz"), key=lambda p: p.stat().st_mtime)
         for path in backups[: max(0, len(backups) - keep)]:
             try:
                 path.unlink()
+                path.with_suffix(".json").unlink(missing_ok=True)
             except OSError:
                 pass
 

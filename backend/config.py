@@ -1,7 +1,7 @@
 """集中式配置。
 
 设计要点（质量属性）：
-- 可部署性：所有运行参数均可通过环境变量覆盖，默认值保证"克隆即运行"。
+- 可部署性：运行参数通过环境变量覆盖；运行前需准备依赖、前端构建和本地权重。
 - 可修改性：路径一律由 data_dir 派生，测试中只需替换 data_dir 即可完全隔离。
 - 能源效率：抽帧数、候选集大小、缓存等"能耗相关"参数集中在此，便于统一调优。
 """
@@ -60,7 +60,11 @@ class Settings:
     lexicon_path: Path = PROJECT_ROOT / "backend" / "encoder" / "data" / "concepts.json"
 
     # 视频处理
-    frames_per_video: int = 16
+    encoder_backend: str = "openclip"
+    openclip_model: str = "ViT-B-32"
+    openclip_weights: str = ""
+    device: str = "auto"
+    frames_per_video: int = 8
     frame_size: int = 224
     max_upload_mb: int = 200
     max_duration_s: int = 180
@@ -68,10 +72,10 @@ class Settings:
     thumbnail_count: int = 3
 
     # 检索
-    default_top_k: int = 8
+    default_top_k: int = 5
     max_top_k: int = 48
     candidate_k: int = 20
-    alpha: float = 0.55
+    alpha: float = 0.4
     concept_temperature: float = 0.12
     min_score: float = 0.05
     query_cache_size: int = 256
@@ -141,6 +145,21 @@ class Settings:
         return self.data_dir / "model" / "local_encoder.npz"
 
     @property
+    def active_model_path(self) -> Path:
+        if self.encoder_backend == "local":
+            return self.model_path
+        return (Path(self.openclip_weights).expanduser().resolve() if self.openclip_weights
+                else self.models_dir / "open_clip_model.safetensors")
+
+    @property
+    def embedding_dim(self) -> int:
+        return 512 if self.encoder_backend == "openclip" else 42
+
+    @property
+    def frontend_dist(self) -> Path:
+        return PROJECT_ROOT / "frontend" / "dist"
+
+    @property
     def db_path(self) -> Path:
         return self.data_dir / "app.db"
 
@@ -154,11 +173,13 @@ class Settings:
 
     @property
     def features_dir(self) -> Path:
-        return self.data_dir / "features"
+        base = self.data_dir / "features"
+        return base / "openclip" if self.encoder_backend == "openclip" else base
 
     @property
     def index_dir(self) -> Path:
-        return self.data_dir / "index"
+        base = self.data_dir / "index"
+        return base / "openclip" if self.encoder_backend == "openclip" else base
 
     @property
     def quarantine_dir(self) -> Path:
@@ -166,7 +187,8 @@ class Settings:
 
     @property
     def backups_dir(self) -> Path:
-        return self.data_dir / "backups"
+        base = self.data_dir / "backups"
+        return base / "openclip" if self.encoder_backend == "openclip" else base
 
     @property
     def corpus_dir(self) -> Path:
@@ -207,11 +229,15 @@ class Settings:
         return cls(
             env=_env_str("VIDSCOPE_ENV", "dev"),
             data_dir=data_dir,
-            frames_per_video=max(2, _env_int("VIDSCOPE_FRAMES", 16)),
+            encoder_backend=_env_str("VIDSCOPE_ENCODER", "openclip"),
+            openclip_model=_env_str("VIDSCOPE_OPENCLIP_MODEL", "ViT-B-32"),
+            openclip_weights=_env_str("VIDSCOPE_OPENCLIP_WEIGHTS", ""),
+            device=_env_str("VIDSCOPE_DEVICE", "auto"),
+            frames_per_video=max(2, _env_int("VIDSCOPE_FRAMES", 8)),
             max_upload_mb=_env_int("VIDSCOPE_MAX_UPLOAD_MB", 200),
             max_duration_s=_env_int("VIDSCOPE_MAX_DURATION_S", 180),
             candidate_k=max(1, _env_int("VIDSCOPE_CANDIDATES", 20)),
-            alpha=min(1.0, max(0.0, _env_float("VIDSCOPE_ALPHA", 0.55))),
+            alpha=min(1.0, max(0.0, _env_float("VIDSCOPE_ALPHA", 0.4))),
             manual_tag_weight=min(1.0, max(0.0, _env_float("VIDSCOPE_MANUAL_TAG_WEIGHT", 0.35))),
             text_signal_weight=min(1.0, max(0.0, _env_float("VIDSCOPE_TEXT_WEIGHT", 0.20))),
             enable_ocr=_env_bool("VIDSCOPE_OCR", True),

@@ -140,7 +140,7 @@ def service_fixture():
     ready = [SimpleNamespace(id=vid, title=vid, manual_tags=[], duration_s=10) for vid in ["a", "b"]]
     videos = SimpleNamespace(all_ready=lambda: ready)
     feedback = SimpleNamespace(for_query=lambda *args, **kwargs: [])
-    settings = Settings(enable_faiss=False, min_score=-2, candidate_k=1,
+    settings = Settings(encoder_backend="local", enable_faiss=False, min_score=-2, candidate_k=1,
                         manual_tag_weight=0, text_signal_weight=0, clip_signal_weight=0)
     service = RetrievalService(settings, videos, feedback, SimpleNamespace(ensure_loaded=lambda: bundle),
                                SimpleNamespace(require=lambda: encoder), SimpleNamespace(label=lambda c: c))
@@ -223,3 +223,22 @@ def test_service_validates_direct_calls(params):
     service, _, _, _ = service_fixture()
     with pytest.raises(ValidationError):
         service.search("q", **params)
+
+
+def test_delete_cached_rows_without_encoder_and_restart(tmp_path):
+    from backend.repository.index_store import IndexStore
+    store = IndexStore(tmp_path, tmp_path / "index.npz", tmp_path / "index.json", tmp_path / "backups")
+    index = IndexService(Settings(), store, None, None, None)
+    for vid, vector in [("a", [1., 0.]), ("b", [0., 1.])]:
+        old = index.add(video_id=vid, video_vec=np.array(vector), frame_vec=np.array([vector]),
+                        times=np.array([3.]), concept_ids=[], model_version="m")
+    cold = IndexService(Settings(), store, None, None, None)
+    deleted = cold.remove("a")
+    assert deleted.video_ids == ["b"] and old.video_ids == ["a", "b"]
+    assert deleted.version != old.version
+    loaded, reason = store.load()
+    assert reason == "ok" and loaded.video_ids == ["b"]
+    assert VectorRetriever(loaded.video_ids, loaded.video_vecs, loaded.frame_vecs).search([0, 1])[0].video_id == "b"
+    empty = cold.remove("b")
+    assert empty.size == 0 and empty.dim == 2
+    assert store.load()[0].size == 0

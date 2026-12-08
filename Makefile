@@ -1,5 +1,5 @@
 PYTHON ?= python3
-.PHONY: install fetch import train reindex serve test cov eval docker clean bili
+.PHONY: install fetch import train reindex serve test cov eval docker clean bili doctor offline-test compare frontend
 
 install:
 	$(PYTHON) -m pip install -r requirements.txt
@@ -11,6 +11,7 @@ import:
 	$(PYTHON) scripts/import_corpus.py
 
 train:
+	@test "$(VIDSCOPE_ENCODER)" = local || (echo 'Legacy only: set VIDSCOPE_ENCODER=local explicitly'; exit 1)
 	$(PYTHON) scripts/train_model.py --cv
 
 reindex:
@@ -27,11 +28,22 @@ cov:
 
 bili:
 	$(PYTHON) scripts/import_corpus.py --manifest data/external/bilibili/manifest.json
-	$(PYTHON) scripts/train_model.py --cv
 	$(PYTHON) scripts/reindex.py
 
 eval:
-	$(PYTHON) scripts/evaluate.py
+	$(PYTHON) -m experiments.eval_retrieval --help
+
+doctor:
+	$(PYTHON) -m scripts.doctor
+
+offline-test:
+	PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 $(PYTHON) -m pytest tests/unit --ignore=tests/unit/test_security.py -ra
+
+compare:
+	$(PYTHON) -m scripts.compare_retrieval --backend numpy
+
+frontend:
+	cd frontend && npm test && npm run build
 
 docker:
 	docker compose up --build

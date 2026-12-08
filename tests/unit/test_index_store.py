@@ -49,6 +49,45 @@ def test_missing_index(tmp_path):
     assert loaded is None and reason == "index_missing"
 
 
+def test_restore_complete_backup_after_live_corruption(tmp_path):
+    store = make_store(tmp_path)
+    original = store.save(make_bundle())
+    store.bundle_path.write_bytes(b"broken")
+    assert store.load()[1] == "checksum_mismatch"
+    restored = store.restore(original)
+    loaded, reason = store.load()
+    assert reason == "ok" and restored != original
+    assert loaded.video_ids == ["a", "b"]
+    np.testing.assert_array_equal(loaded.frame_vecs, make_bundle().frame_vecs)
+
+
+def test_readers_observe_consistent_snapshots_during_saves(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    store = make_store(tmp_path)
+    store.save(make_bundle())
+    def run(index):
+        if index % 3 == 0: store.save(make_bundle())
+        loaded, reason = store.load()
+        assert reason == "ok" and loaded.video_ids == ["a", "b"]
+        loaded.validate()
+    with ThreadPoolExecutor(max_workers=4) as workers: list(workers.map(run, range(15)))
+
+
+def test_restore_rejects_wrong_checksum_and_path_traversal(tmp_path):
+    store = make_store(tmp_path)
+    version = store.save(make_bundle())
+    (store.backups_dir / f"index-{version}.npz").write_bytes(b"bad")
+    with pytest.raises(ValueError, match="checksum"): store.restore(version)
+    with pytest.raises(ValueError, match="invalid_backup"): store.restore("../index")
+
+
+def test_backup_pruning_keeps_matching_pairs(tmp_path):
+    store = make_store(tmp_path)
+    for _ in range(5): store.save(make_bundle(), keep_backups=2)
+    assert len(list(store.backups_dir.glob("*.npz"))) == 2
+    assert {p.stem for p in store.backups_dir.glob("*.npz")} == {p.stem for p in store.backups_dir.glob("*.json")}
+
+
 def test_backup_kept(tmp_path):
     store = make_store(tmp_path)
     store.save(make_bundle())

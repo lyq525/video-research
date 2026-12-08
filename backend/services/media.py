@@ -176,11 +176,17 @@ class MediaService:
     def save_features(self, video_id: str, extracted: ExtractedFeatures) -> Path:
         path = self.settings.features_dir / f"{video_id}.npz"
         tmp = path.with_suffix(".tmp.npz")
+        extra = {}
+        if self.settings.encoder_backend == "openclip":
+            from .reranker import normalize_vectors
+            extra["video"] = normalize_vectors(normalize_vectors(extracted.features).mean(axis=0))
         np.savez(
             tmp,
             frames=extracted.features,
+            encoder_version=np.asarray([extracted.meta.get("encoder_version", "")]),
             times=extracted.times,
             meta=np.asarray([_json_dumps(extracted.meta)], dtype=str),
+            **extra,
         )
         os.replace(tmp, path)
         return path

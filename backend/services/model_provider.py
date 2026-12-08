@@ -8,6 +8,7 @@ import threading
 from ..config import Settings
 from ..core.errors import ServiceUnavailableError
 from ..encoder.model import LocalDualEncoder, ModelNotReadyError
+from ..encoder.openclip import OpenClipEncoder
 from ..encoder.text import Lexicon
 
 logger = logging.getLogger(__name__)
@@ -17,25 +18,29 @@ class ModelProvider:
     def __init__(self, settings: Settings, lexicon: Lexicon) -> None:
         self.settings = settings
         self.lexicon = lexicon
-        self._encoder: LocalDualEncoder | None = None
-        self._mtime: float = -1.0
+        self._encoder: LocalDualEncoder | OpenClipEncoder | None = None
+        self._mtime: tuple[int, int] | None = None
         self._error: str = ""
         self._lock = threading.Lock()
 
-    def get(self) -> LocalDualEncoder | None:
-        path = self.settings.model_path
+    def get(self) -> LocalDualEncoder | OpenClipEncoder | None:
+        path = self.settings.active_model_path
         try:
-            mtime = path.stat().st_mtime
+            stat = path.stat()
+            mtime = (stat.st_mtime_ns, stat.st_size)
         except OSError:
             self._encoder = None
             self._error = "model_missing"
             return None
         with self._lock:
-            if self._encoder is None or mtime > self._mtime:
+            if self._encoder is None or mtime != self._mtime:
                 try:
-                    self._encoder = LocalDualEncoder(
-                        path, self.lexicon, temperature=self.settings.concept_temperature
-                    )
+                    if self.settings.encoder_backend == "openclip":
+                        self._encoder = OpenClipEncoder(self.settings)
+                    elif self.settings.encoder_backend == "local":
+                        self._encoder = LocalDualEncoder(path, self.lexicon, temperature=self.settings.concept_temperature)
+                    else:
+                        raise ModelNotReadyError("VIDSCOPE_ENCODER 必须为 openclip 或 local")
                     self._mtime = mtime
                     self._error = ""
                     logger.info("semantic model loaded", extra={"event": "model_loaded"})
@@ -48,12 +53,14 @@ class ModelProvider:
                     logger.exception("failed to load semantic model")
         return self._encoder
 
-    def require(self) -> LocalDualEncoder:
+    def require(self) -> LocalDualEncoder | OpenClipEncoder:
         encoder = self.get()
         if encoder is None:
             raise ServiceUnavailableError(
                 "语义模型尚未就绪",
-                hint="请先运行 scripts/train_model.py 训练本地模型，然后重新建立索引",
+                hint=("请准备本地 OpenCLIP 权重及兼容依赖，设置 VIDSCOPE_OPENCLIP_WEIGHTS 后重启；不会自动下载"
+                      if self.settings.encoder_backend == "openclip" else
+                      "请先运行 scripts/train_model.py 训练本地模型，然后重新建立索引"),
                 details={"reason": self._error},
             )
         return encoder
@@ -65,5 +72,7 @@ class ModelProvider:
         return {
             "ready": self._encoder is not None,
             "error": self._error,
-            "path": str(self.settings.model_path),
+            "path": str(self.settings.active_model_path),
+            "backend": self.settings.encoder_backend,
+            "model_version": self._encoder.meta.version if self._encoder is not None else "",
         }

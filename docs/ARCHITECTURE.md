@@ -1,5 +1,35 @@
 # 架构设计说明
 
+2026-12-08 补充：已有 FAISS 与 ID 的版本化磁盘导出、成对索引备份、无模型删除、模拟前端及三组离线实验工具；实际运行边界见 [代码交接](OFFLINE_CODE_HANDOFF.md)。
+
+## 当前架构 2026 年 12 月 7 日
+
+已确定采用预训练 OpenCLIP ViT-B/32，不训练新的概念模型。前端迁为 Vue3 SFC + Vite，生产构建由 FastAPI 同源提供。参见 [当前实现与验收边界](OPENCLIP_VUE3.md) 和 [ADR 0007](adr/0007-openclip-vue3.md)。
+
+```mermaid
+flowchart LR
+  UI[Vue3 搜索 / 视频库 / 系统页] --> API[FastAPI /api]
+  API --> Q[持久化任务队列]
+  Q --> SAMPLE[OpenCV 均匀 8 帧]
+  SAMPLE --> IMG[共享 OpenCLIP 图像编码器]
+  IMG --> CACHE[512维 float32 归一化帧 / 视频缓存]
+  CACHE --> IDX[FAISS FlatIP / NumPy 精确粗排]
+  API --> TXT[共享 OpenCLIP 文本编码器]
+  TXT --> IDX
+  IDX --> TOP[Top20 候选，至少覆盖 K]
+  TOP --> FINE[max 帧相似度]
+  FINE --> RANK[0.4粗排 + 0.6精排 / 单阶段开关]
+  RANK --> UI
+  Q --> DB[(SQLite 视频 / 作业 / 审计)]
+  API --> DB
+  W[本地 ViT-B/32 权重] --> IMG
+  W --> TXT
+```
+
+模型通过 provider 复用，推理路径不训练、不自动下载。视频仅入库时编码；查询仅编码文本。模型 SHA256 与实现标识用于缓存版本校验，旧 42 维数据目录与新 OpenCLIP 特征/索引隔离。缺少权重、特征版本不一致时明确报错，不回退。概念标签、Chinese-CLIP 概念投影和标题信号不混入当前基线。
+
+当前代码及模拟测试已完成，真实模型、FAISS、HTTP 和语义效果还需按交接文档验收。以下章节保留为 **legacy local 模式历史设计**，其中模型/前端/指标不代表当前默认路线。
+
 > 视界 VidScope —— 轻量、可解释、无外部大模型依赖的视频语义检索系统
 
 ## 1. 目标与约束

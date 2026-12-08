@@ -50,6 +50,9 @@ class EnrichmentService:
 
     @property
     def status(self) -> dict:
+        if self.settings.encoder_backend == "openclip":
+            return {"asr": {"available": False}, "ocr": {"available": False},
+                    "enabled": {"asr": False, "ocr": False}, "reason": "legacy concept enrichment disabled for OpenCLIP"}
         return {
             "asr": {"available": self.asr.available, "provider": self.asr.name},
             "ocr": {"available": self.ocr.available, "provider": self.ocr.name},
@@ -66,6 +69,8 @@ class EnrichmentService:
             return None
 
     def process(self, job: Job, progress, cancelled) -> dict:
+        if self.settings.encoder_backend == "openclip":
+            raise ValidationError("OpenCLIP 基线使用图文特征；OCR/ASR 概念增强仅支持 legacy local 模式")
         if not job.video_id:
             raise ValidationError("enrich job missing video_id")
         video = self.videos.get(job.video_id)

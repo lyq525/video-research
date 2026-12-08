@@ -53,8 +53,11 @@ class SystemService:
         model = self.provider.status
         checks["model"] = {"ok": bool(model["ready"]), **model}
         bundle = self.index.get_bundle()
+        compatible = bool(bundle and (not bundle.model_version or bundle.model_version == model.get("model_version")))
         checks["index"] = {
-            "ok": bool(bundle and bundle.size > 0),
+            "ok": bool(bundle and bundle.size > 0 and compatible),
+            "compatible": compatible,
+            "error": "model_index_version_mismatch" if bundle and bundle.size and not compatible else "",
             "videos": bundle.size if bundle else 0,
             "version": bundle.version if bundle else "",
         }
@@ -110,6 +113,9 @@ class SystemService:
             "clip_signal": self.clip_signal.status if self.clip_signal else {},
             "disk": _disk(self.settings.data_dir),
             "config": {
+                "encoder_backend": self.settings.encoder_backend,
+                "embedding_dim": self.settings.embedding_dim,
+                "query_language": "en" if self.settings.encoder_backend == "openclip" else "zh,en",
                 "alpha": self.settings.alpha,
                 "candidates": self.settings.candidate_k,
                 "frames_per_video": self.settings.frames_per_video,

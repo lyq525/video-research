@@ -14,6 +14,7 @@ from .config import Settings
 from .core.cache import TTLCache
 from .encoder.text import Lexicon
 from .encoder.visual import VisualFeatureExtractor
+from .encoder.openclip import OpenClipFeatureExtractor
 from .repository.audit import AuditRepository
 from .repository.db import Database
 from .repository.feedback import FeedbackRepository
@@ -60,7 +61,6 @@ class Container:
 def build_container(settings: Settings) -> Container:
     settings.ensure_dirs()
     lexicon = Lexicon(settings.lexicon_path)
-    extractor = VisualFeatureExtractor(settings.frame_size)
     db = Database(settings.db_path)
     db.initialize()
     videos = VideoRepository(db)
@@ -72,6 +72,8 @@ def build_container(settings: Settings) -> Container:
         settings.index_dir, settings.index_bundle_path, settings.index_meta_path, settings.backups_dir
     )
     provider = ModelProvider(settings, lexicon)
+    extractor = (OpenClipFeatureExtractor(provider) if settings.encoder_backend == "openclip"
+                 else VisualFeatureExtractor(settings.frame_size))
     media = MediaService(settings, extractor)
     index = IndexService(settings, store, videos, provider, lexicon)
     ingest = IngestService(settings, videos, media, provider, index, events)
@@ -85,9 +87,11 @@ def build_container(settings: Settings) -> Container:
         events,
     )
     clip_signal = ClipSignal(settings)
-    retrieval = RetrievalService(settings, videos, feedback, index, provider, lexicon, clip_signal)
+    retrieval = RetrievalService(settings, videos, feedback, index, provider, lexicon,
+                                 clip_signal if settings.encoder_backend == "local" else None)
     system = SystemService(
-        settings, db, videos, jobs_repo, index, provider, queue, feedback, audit, enrichment, clip_signal
+        settings, db, videos, jobs_repo, index, provider, queue, feedback, audit, enrichment,
+        clip_signal if settings.encoder_backend == "local" else None,
     )
     _register_webhook(settings, events)
     return Container(

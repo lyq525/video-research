@@ -1,43 +1,25 @@
-"""服务端渲染页面路由（无前端构建步骤，简化部署）。"""
+"""Serve the compiled Vue 3 application from the same origin as the API."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, FileResponse
 
 from .deps import get_container
 
 router = APIRouter(tags=["ui"])
 
 
-def _templates(container) -> Jinja2Templates:
-    return Jinja2Templates(directory=str(container.settings.templates_dir))
-
-
 @router.get("/", response_class=HTMLResponse)
-def index(request: Request, container=Depends(get_container)):
-    return _templates(container).TemplateResponse(
-        request,
-        "index.html",
-        {"page": "search", "app_name": container.settings.app_name,
-         "version": container.settings.version, "default_alpha": container.settings.alpha},
-    )
-
-
 @router.get("/library", response_class=HTMLResponse)
-def library(request: Request, container=Depends(get_container)):
-    return _templates(container).TemplateResponse(
-        request,
-        "library.html",
-        {"page": "library", "app_name": container.settings.app_name, "version": container.settings.version},
-    )
-
-
 @router.get("/system", response_class=HTMLResponse)
-def system_page(request: Request, container=Depends(get_container)):
-    return _templates(container).TemplateResponse(
-        request,
-        "system.html",
-        {"page": "system", "app_name": container.settings.app_name, "version": container.settings.version},
-    )
+def frontend(container=Depends(get_container)):
+    entry = container.settings.frontend_dist / "index.html"
+    if not entry.is_file():
+        return HTMLResponse(
+            '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>视界 VidScope</title>'
+            '<h1>Vue3 前端尚未构建</h1><p>在 frontend 目录准备依赖并执行 npm run build，'
+            '然后刷新页面。API 文档仍可访问：<a href="/api/docs">/api/docs</a></p></html>',
+            status_code=503,
+        )
+    return FileResponse(entry, media_type="text/html")

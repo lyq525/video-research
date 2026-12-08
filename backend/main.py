@@ -57,8 +57,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title=f"{settings.app_name} API",
         version=settings.version,
         description=(
-            "轻量、可解释、无大模型依赖的视频语义检索系统。"
-            "检索核心由本地手工视觉特征 + 概念空间岭回归构成，全部计算在单机 CPU 完成。"
+            "本地 OpenCLIP 图文特征、视频级初筛与帧级精排。"
+            "预训练权重由操作者提前准备，不接入付费 API，不自动下载模型。"
         ),
         lifespan=lifespan,
         openapi_url="/api/openapi.json",
@@ -158,6 +158,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     if settings.serve_ui and settings.static_dir.exists():
         app.mount("/static", StaticFiles(directory=str(settings.static_dir)), name="static")
+    if settings.serve_ui and settings.frontend_dist.exists():
+        app.mount("/ui", StaticFiles(directory=str(settings.frontend_dist)), name="vue-assets")
 
     return app
 

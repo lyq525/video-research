@@ -1,5 +1,11 @@
 # 视界 VidScope
 
+2026-12-08 代码补齐：[各成员完成情况、离线演示及剩余验收](docs/OFFLINE_CODE_HANDOFF.md)。可先在 frontend 运行 npm run demo 查看明确标记的模拟界面；真实 API/模型环境仍待准备。
+
+当前迁移版（2026-12-07）：默认采用 **OpenCLIP ViT-B/32 + Vue3**。先阅读 [OpenCLIP 与 Vue3 交接说明](docs/OPENCLIP_VUE3.md)：本地权重、独立 Python 环境、前端构建和迁移步骤均在该文档。当前没有下载模型/视频，真实模型与 HTTP 联调尚未验收。OpenCLIP 模式不再训练下面描述的概念模型。
+
+下方原介绍、实验数字和旧 setup 步骤保留为 **legacy local 模式历史记录**，不代表新 OpenCLIP 路线的效果或最新启动步骤；不要用旧指标作为新模型验收依据。
+
 成员 A 检索补充：独立运行 `python -m scripts.compare_retrieval`，使用随机 512 维特征验证单阶段/两阶段流程，不下载数据或模型。与原 OpenCLIP 方案的差异、接口和各组员衔接见 [组长 A 检查与衔接说明](docs/LEADER_A_HANDOFF.md)。原 README 中的实验数字来自仓库历史记录，本次算法调整后需要重新评测。
 
 **用一句自然语言，检索本地视频库。**

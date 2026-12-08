@@ -1,0 +1,5 @@
+# Optional inference environment; install only after selecting matching CUDA/CPU
+# torch and torchvision builds. Do not install into the A3PRVR research env.
+# OpenCLIP 4.x is deliberately excluded until its PyTorch >=2.6 path is tested.
+open_clip_torch>=3.2,<4
+faiss-cpu>=1.8,<2

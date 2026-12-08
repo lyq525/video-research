@@ -101,12 +101,18 @@ class RetrievalService:
         started = time.perf_counter()
         cpu_started = time.process_time()
         encoder = self.provider.require()
+        is_openclip = getattr(encoder, "name", "") == "openclip"
+        # The course OpenCLIP baseline uses only shared image/text embeddings.
+        # Legacy concept/tag/ONNX projection signals belong to another space.
+        pure = pure or is_openclip
         bundle = self.index.ensure_loaded()
         if bundle is None or bundle.size == 0:
-            return self._empty(query, k, mode, alpha_value, started, "索引为空，请先导入视频并训练模型")
+            return self._empty(query, k, mode, alpha_value, started,
+                               "索引为空，请先导入视频并建立 OpenCLIP 索引" if is_openclip else
+                               "索引为空，请先导入视频并训练模型")
 
         if bundle.concept_ids != encoder.concept_ids or (
-            bundle.model_version and bundle.model_version != encoder.meta.version
+            (is_openclip or bundle.model_version) and bundle.model_version != encoder.meta.version
         ):
             raise ServiceUnavailableError("模型与索引不一致", hint="请使用当前模型重新建立索引")
         snapshot = self._vector_snapshot(bundle)
@@ -168,7 +174,7 @@ class RetrievalService:
         visual_ids = {item.video_id for item in visual_candidates}
         if pure:
             candidate_ids = None
-            total_candidates = len(visual_ids)
+            total_candidates = min(len(set(bundle.video_ids) & ready_videos.keys()), max(k, candidate_k))
         else:
             candidate_ids = set(visual_ids)
             if self.settings.text_signal_weight > 0:
@@ -233,14 +239,14 @@ class RetrievalService:
                 title_score=float(text_scores[int(idx)]),
                 manual_tags=video.manual_tags,
                 best_time_s=best_time,
-                label=self.lexicon.label,
+                label=getattr(self.lexicon, "label", str),
                 clip_score=float(clip_scores[int(idx)]),
             )
             hits.append(
                 SearchHit(
                     video_id=video_id,
                     title=video.title,
-                    score=(
+                    score=item.score if is_openclip else (
                         max(0.0, min(1.0, item.score / max_final))
                         if max_final > 0
                         else 0.0
@@ -267,7 +273,9 @@ class RetrievalService:
         if mode == "two_stage" and any(item.best_frame_index < 0 for item in ranked):
             notes.append("部分视频无有效帧，使用视频级分数")
         if pure:
-            notes.append("纯向量对照：已关闭标题、标签、CLIP 附加信号及反馈")
+            notes.append("纯向量对照：已关闭标题、标签、Chinese-CLIP 概念投影附加分及反馈重排")
+        if is_openclip:
+            notes.append("OpenCLIP ViT-B/32；图文共享特征，英文查询")
         if feedback_rows:
             notes.append(f"已应用 {len(feedback_rows)} 条用户反馈")
         if not hits:
@@ -302,7 +310,8 @@ class RetrievalService:
                 try:
                     bundle.validate()
                     snapshot = VectorRetriever(bundle.video_ids, bundle.video_vecs, bundle.frame_vecs,
-                                               backend="auto" if self.settings.enable_faiss else "numpy")
+                                               backend="auto" if self.settings.enable_faiss else "numpy",
+                                               faiss_index=bundle.faiss_index)
                 except ValueError as exc:
                     raise ServiceUnavailableError("索引特征或 ID 映射不合法", hint="请重新建立索引") from exc
                 self._snapshot = snapshot
@@ -347,7 +356,7 @@ class RetrievalService:
                     manual_tags=tuple(video.manual_tags),
                     text_score=0.0,
                     signals=build_signals(coarse=score, fine=0.0, title=0.0, manual=0.0, final=score),
-                    reasons=build_similar_reasons(shared, score=score, label=self.lexicon.label),
+                    reasons=build_similar_reasons(shared, score=score, label=getattr(self.lexicon, "label", str)),
                 )
             )
             if len(hits) >= k:
@@ -462,6 +471,8 @@ def _text_scores(bundle: IndexBundle, query: np.ndarray) -> np.ndarray:
 
 
 def _top_concepts(vector: np.ndarray, concept_ids: list[str], top: int) -> list[ConceptScore]:
+    if len(concept_ids) != len(vector):
+        return []
     order = np.argsort(-vector)[: top * 2]
     out: list[ConceptScore] = []
     for idx in order:
@@ -497,6 +508,8 @@ def _merge_manual_matches(
 def _matched_concepts(
     query_vec: np.ndarray, video_vec: np.ndarray, concept_ids: list[str], top: int
 ) -> list[ConceptScore]:
+    if len(concept_ids) != len(video_vec):
+        return []
     product = query_vec * video_vec
     order = np.argsort(-product)[: top * 2]
     out: list[ConceptScore] = []

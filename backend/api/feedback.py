@@ -35,6 +35,8 @@ def add_feedback(
     )
     return FeedbackOut(
         ok=True,
-        applied=True,
-        message="感谢反馈：相同或相近查询的排序会即时调整",
+        applied=container.settings.encoder_backend == "local",
+        message=("反馈已保存供评估；OpenCLIP 纯向量基线不在线改变排序"
+                 if container.settings.encoder_backend == "openclip" else
+                 "感谢反馈：相同或相近查询的排序会即时调整"),
     )

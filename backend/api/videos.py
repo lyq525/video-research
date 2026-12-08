@@ -94,6 +94,8 @@ async def upload_video(
     _: None = Depends(require_write_key),
     container=Depends(get_container),
 ):
+    if container.settings.encoder_backend == "openclip":
+        container.provider.require()  # reject before writing an upload without weights
     retry_after = limiter.check(f"upload:{client_key(request)}", container.settings.rate_upload_per_min)
     if retry_after is not None:
         from ..core.errors import RateLimitError
@@ -250,11 +252,13 @@ def delete_video(
     if video is None:
         raise NotFoundError("视频不存在")
     source = (container.settings.data_dir / video.rel_path).resolve()
-    if str(source).startswith(str(container.settings.data_dir.resolve())):
+    # Publish the cached removal before deleting source artifacts. An index
+    # write failure must not leave a READY row whose source is already gone.
+    container.index.remove(video_id)
+    if source.is_relative_to(container.settings.data_dir.resolve()):
         source.unlink(missing_ok=True)
     container.media.remove_artifacts(video_id)
     container.videos.delete(video_id)
-    container.index.rebuild(reason=f"delete:{video_id}")
     container.audit.log(actor=client_key(request), action="video.delete", target=video_id)
     metrics.incr("deletions_total")
     return {"ok": True, "video_id": video_id}

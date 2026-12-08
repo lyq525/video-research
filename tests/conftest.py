@@ -41,6 +41,8 @@ def write_video(path: Path, *, seconds: float = 2.0, color=(30, 120, 200), movin
 def settings(tmp_path: Path) -> Settings:
     return Settings.from_env().with_overrides(
         data_dir=tmp_path / "data",
+        encoder_backend="local",
+        frames_per_video=16,
         workers=1,
         job_poll_interval_s=0.02,
         job_heartbeat_s=0.2,

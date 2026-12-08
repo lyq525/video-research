@@ -40,7 +40,7 @@ class VectorRetriever:
     FAISS is derived from the persisted vectors and rebuilt once per snapshot.
     """
 
-    def __init__(self, video_ids, video_vectors, frame_vectors, *, backend="auto"):
+    def __init__(self, video_ids, video_vectors, frame_vectors, *, backend="auto", faiss_index=None):
         self.video_ids = tuple(video_ids)
         if any(not isinstance(vid, str) or not vid for vid in self.video_ids):
             raise ValueError("video_ids must be nonempty strings")
@@ -67,8 +67,13 @@ class VectorRetriever:
                 if backend == "faiss":
                     raise
             else:
-                self._index = faiss.IndexFlatIP(self.dim)
-                self._index.add(self.videos)
+                if faiss_index is not None:
+                    if faiss_index.d != self.dim or faiss_index.ntotal != n:
+                        raise ValueError("persisted FAISS shape does not match vectors")
+                    self._index = faiss_index
+                else:
+                    self._index = faiss.IndexFlatIP(self.dim)
+                    self._index.add(self.videos)
                 self.backend = "faiss"
 
     def search(self, query, *, top_k=5, candidate_k=20, rerank=True, alpha=0.4,

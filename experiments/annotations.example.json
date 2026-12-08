@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "source": "human",
+  "note": "Replace sample IDs with actual video IDs; annotate the entire description, not just its category. Keep validation/test queries separate.",
+  "queries": [
+    {"id": "q001", "query": "two people playing badminton indoors", "positive_ids": ["replace_with_actual_video_id"], "split": "validation"},
+    {"id": "q002", "query": "a person cutting vegetables in a kitchen", "positive_ids": ["replace_with_actual_video_id"], "split": "test"}
+  ]
+}
