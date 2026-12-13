@@ -17,6 +17,11 @@ async function reindex() { if (maintenance.value) return; maintenance.value = tr
 onMounted(load); onUnmounted(() => controller?.abort());
 </script>
 <template>
+  <section v-if="stats?.model.query_translation" class="panel">
+    <h2>中英文检索</h2>
+    <p>{{ stats.model.query_translation.ready ? '中文和英文均可检索' : '英文可检索，中文翻译模型待准备' }}</p>
+    <p class="muted">中文：本地 OPUS-MT 中译英 → OpenCLIP；英文：直接进入 OpenCLIP。视频特征共用同一个索引。</p>
+  </section>
   <section class="page-head"><div><p class="eyebrow">系统状态</p><h1>模型、索引与运行状态</h1><p class="lede">模型权重只从本地加载。缺失时显示原因，不自动下载。</p></div><div class="card-actions"><button class="btn btn-ghost" :disabled="busy" @click="load">刷新</button><button class="btn btn-primary" :disabled="maintenance" @click="reindex">{{ maintenance ? '重建中…' : '重建索引' }}</button></div></section>
   <p v-if="error" class="notice error" role="alert">{{ error }}</p><p v-if="message" class="notice" role="status">{{ message }}</p>
   <section class="stat-grid"><article v-for="(value, name) in health?.checks || {}" :key="name" class="panel"><h2>{{ name }}</h2><p :class="value.ok ? 'healthy' : 'error'">{{ value.ok ? '正常' : '未就绪' }}</p><p class="small-path">{{ value.error || value.path || (value.videos != null ? `${value.videos} 段视频` : '') }}</p></article></section>

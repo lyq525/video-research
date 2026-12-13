@@ -93,6 +93,7 @@ class SystemService:
     def stats(self) -> dict:
         bundle = self.index.get_bundle()
         model = self.provider.get()
+        model_info = model.info() if model else {"ready": False, "error": self.provider.status["error"]}
         energy = {
             "cpu_seconds": round(metrics.counter_value("search_energy_joules") / CPU_WATTS, 4),
             "estimated_joules": round(metrics.counter_value("search_energy_joules"), 3),
@@ -106,7 +107,7 @@ class SystemService:
             "index": self.index.stats(),
             "jobs": self.jobs.counts(),
             "metrics": metrics.snapshot(),
-            "model": model.info() if model else {"ready": False, "error": self.provider.status["error"]},
+            "model": model_info,
             "energy": energy,
             "feedback": self.feedback.stats(),
             "text_pipeline": self.enrichment.status if self.enrichment else {},
@@ -115,7 +116,9 @@ class SystemService:
             "config": {
                 "encoder_backend": self.settings.encoder_backend,
                 "embedding_dim": self.settings.embedding_dim,
-                "query_language": "en" if self.settings.encoder_backend == "openclip" else "zh,en",
+                "query_language": model_info.get("language", "en")
+                    if self.settings.encoder_backend == "openclip" else "zh,en",
+                "query_translation": model_info.get("query_translation", {}),
                 "alpha": self.settings.alpha,
                 "candidates": self.settings.candidate_k,
                 "frames_per_video": self.settings.frames_per_video,

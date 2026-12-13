@@ -61,7 +61,7 @@ def examples(container=Depends(get_container)):
                 ],
             },
         ],
-        "tips": ("OpenCLIP ViT-B/32 当前以英文查询验收" if container.settings.encoder_backend == "openclip"
+        "tips": ("中英文描述均可；中文需要本地 OPUS-MT 翻译模型，英文直接检索" if container.settings.encoder_backend == "openclip"
                  else "支持中英文，可组合主体、场景与动作"),
     }
 

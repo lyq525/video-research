@@ -1,8 +1,10 @@
 # 视界 VidScope
 
+2026-12-11：[本地上传处理、项目环境与模型准备说明](docs/LOCAL_VIDEO_PROCESSING.md)。真实后端地址为 `http://127.0.0.1:8000`，3217 端口仅用于模拟界面。
+
 2026-12-08 代码补齐：[各成员完成情况、离线演示及剩余验收](docs/OFFLINE_CODE_HANDOFF.md)。可先在 frontend 运行 npm run demo 查看明确标记的模拟界面；真实 API/模型环境仍待准备。
 
-当前迁移版（2026-12-07）：默认采用 **OpenCLIP ViT-B/32 + Vue3**。先阅读 [OpenCLIP 与 Vue3 交接说明](docs/OPENCLIP_VUE3.md)：本地权重、独立 Python 环境、前端构建和迁移步骤均在该文档。当前没有下载模型/视频，真实模型与 HTTP 联调尚未验收。OpenCLIP 模式不再训练下面描述的概念模型。
+当前版本（2026-12-11）：默认采用 **OpenCLIP ViT-B/32 + Vue3**，本机已有真实视频库与本地模型。中文查询使用 **OPUS-MT 本地中译英**，英文直接检索；不需要付费 API，也不需要重新处理现有视频。准备步骤见 [中英文检索](docs/BILINGUAL_SEARCH.md)、[本地上传与视频处理](docs/LOCAL_VIDEO_PROCESSING.md) 和 [OpenCLIP 与 Vue3 交接说明](docs/OPENCLIP_VUE3.md)。OpenCLIP 模式不再训练下面描述的概念模型。
 
 下方原介绍、实验数字和旧 setup 步骤保留为 **legacy local 模式历史记录**，不代表新 OpenCLIP 路线的效果或最新启动步骤；不要用旧指标作为新模型验收依据。
 

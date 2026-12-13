@@ -17,6 +17,7 @@ def _to_schema(outcome) -> SearchOut:
     return SearchOut(
         query=outcome.query,
         normalized_query=outcome.normalized_query,
+        retrieval_query=outcome.retrieval_query,
         mode=outcome.mode,
         alpha=round(outcome.alpha, 3),
         k=len(outcome.hits),
@@ -33,7 +34,7 @@ def _to_schema(outcome) -> SearchOut:
 @router.get("/search", response_model=SearchOut)
 def search(
     request: Request,
-    q: str = Query(..., min_length=1, max_length=200, description="自然语言描述；OpenCLIP 基线使用英文查询"),
+    q: str = Query(..., min_length=1, max_length=200, description="中英文视频描述；中文通过本地 OPUS-MT 译成英文后检索"),
     k: int = Query(5, ge=1, le=48),
     mode: str = Query("two_stage", pattern="^(two_stage|single)$"),
     alpha: float | None = Query(None, ge=0.0, le=1.0, description="粗排权重；越大越偏向视频级分数"),

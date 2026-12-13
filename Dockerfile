@@ -18,12 +18,12 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libglib2.0-0 curl \
  && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt requirements-openclip.txt ./
+COPY requirements.txt requirements-openclip.txt requirements-translation.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 # Explicit opt-in during a FUTURE build; never downloads model weights.
 # Validate a compatible torch/torchvision/OpenCLIP combination before release.
 ARG INSTALL_MODEL_RUNTIME=0
-RUN if [ "$INSTALL_MODEL_RUNTIME" = "1" ]; then pip install --no-cache-dir -r requirements-openclip.txt; fi
+RUN if [ "$INSTALL_MODEL_RUNTIME" = "1" ]; then pip install --no-cache-dir -r requirements-openclip.txt -r requirements-translation.txt; fi
 
 COPY backend ./backend
 COPY frontend ./frontend

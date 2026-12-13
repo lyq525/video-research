@@ -63,6 +63,8 @@ class Settings:
     encoder_backend: str = "openclip"
     openclip_model: str = "ViT-B-32"
     openclip_weights: str = ""
+    query_translation: str = "opus-mt"
+    translation_model_dir: str = ""
     device: str = "auto"
     frames_per_video: int = 8
     frame_size: int = 224
@@ -114,6 +116,12 @@ class Settings:
     @property
     def models_dir(self) -> Path:
         return self.data_dir / "models"
+
+    @property
+    def translation_path(self) -> Path:
+        if self.translation_model_dir:
+            return Path(self.translation_model_dir).expanduser().resolve()
+        return self.models_dir / "opus-mt-zh-en-ct2"
 
     @property
     def text_dir(self) -> Path:
@@ -232,6 +240,8 @@ class Settings:
             encoder_backend=_env_str("VIDSCOPE_ENCODER", "openclip"),
             openclip_model=_env_str("VIDSCOPE_OPENCLIP_MODEL", "ViT-B-32"),
             openclip_weights=_env_str("VIDSCOPE_OPENCLIP_WEIGHTS", ""),
+            query_translation=_env_str("VIDSCOPE_QUERY_TRANSLATION", "opus-mt"),
+            translation_model_dir=_env_str("VIDSCOPE_TRANSLATION_MODEL_DIR", ""),
             device=_env_str("VIDSCOPE_DEVICE", "auto"),
             frames_per_video=max(2, _env_int("VIDSCOPE_FRAMES", 8)),
             max_upload_mb=_env_int("VIDSCOPE_MAX_UPLOAD_MB", 200),

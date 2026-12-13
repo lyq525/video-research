@@ -126,9 +126,10 @@ class RetrievalService:
         ).hexdigest()[:8]
         clip_version = self.clip_signal.version if self.clip_signal is not None and not pure else ""
         cache_key = (
-            " ".join(query.lower().split()), k, mode, alpha_value, candidate_k, pure,
+            " ".join((query if is_openclip else query.lower()).split()), k, mode, alpha_value, candidate_k, pure,
             bundle.version, feedback_key, tag_key, clip_version,
             tuple(sorted(ready_videos)), encoder.meta.version,
+            getattr(encoder, "query_version", encoder.meta.version),
             round(self.settings.manual_tag_weight, 3), round(self.settings.text_signal_weight, 3),
             round(self.settings.clip_signal_weight, 3),
         )
@@ -139,7 +140,7 @@ class RetrievalService:
                 metrics.incr("search_cache_hits")
                 elapsed_ms = (time.perf_counter() - started) * 1000
                 metrics.observe("search_latency_seconds", elapsed_ms / 1000)
-                return replace(cached, cached=True, took_ms=elapsed_ms)
+                return replace(cached, query=query, cached=True, took_ms=elapsed_ms)
 
         encoding = encoder.encode_query(query)
         try:
@@ -275,7 +276,7 @@ class RetrievalService:
         if pure:
             notes.append("纯向量对照：已关闭标题、标签、Chinese-CLIP 概念投影附加分及反馈重排")
         if is_openclip:
-            notes.append("OpenCLIP ViT-B/32；图文共享特征，英文查询")
+            notes.append("OpenCLIP ViT-B/32；图文共享特征，英文直接编码，中文先在本地翻译")
         if feedback_rows:
             notes.append(f"已应用 {len(feedback_rows)} 条用户反馈")
         if not hits:
@@ -283,6 +284,7 @@ class RetrievalService:
 
         outcome = SearchOutcome(
             query=query,
+            retrieval_query=encoding.encoded_text or query,
             normalized_query=" ".join(query.lower().split()),
             hits=hits,
             total_candidates=total_candidates,

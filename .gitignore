@@ -18,6 +18,10 @@ frontend/dist/
 # 生成数据：绝不提交
 data/corpus/
 data/models/
+*.safetensors
+*.pth
+*.pt
+*.onnx
 data/clip/
 data/text/
 data/model/

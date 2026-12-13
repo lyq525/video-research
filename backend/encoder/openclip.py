@@ -14,6 +14,7 @@ import numpy as np
 from ..domain.models import QueryEncoding
 from ..services.reranker import normalize_vectors
 from .model import ModelNotReadyError
+from .translation import LocalQueryTranslator
 
 
 class OpenClipEncoder:
@@ -53,6 +54,12 @@ class OpenClipEncoder:
         self.version = "openclip:ViT-B-32:rgb224-v1:" + digest.hexdigest()
         self.meta = SimpleNamespace(version=self.version)
         self._lock = threading.Lock()
+        self.query_translator = LocalQueryTranslator(settings)
+
+    @property
+    def query_version(self):
+        # Query translation must invalidate search caches, not image features.
+        return self.version + ":" + self.query_translator.version
 
     def encode_images(self, frames, batch_size=8):
         from PIL import Image
@@ -85,22 +92,28 @@ class OpenClipEncoder:
         return vector
 
     def encode_query(self, text):
+        prepared = self.query_translator.prepare(text)
         with self._lock, self.torch.inference_mode():
-            tokens = self.tokenizer([text]).to(self.device)
+            tokens = self.tokenizer([prepared.text]).to(self.device)
             vector = self.model.encode_text(tokens).float().cpu().numpy()[0]
         vector = normalize_vectors(vector)
         if vector.shape != (self.dim,) or not np.any(vector):
             raise ValueError("OpenCLIP returned an invalid text vector")
-        return QueryEncoding(vector, (), tuple(text.split()), "openclip", ())
+        notes = ("中文查询经本地 OPUS-MT 译成英文；翻译可能影响细节",) if prepared.translated else ()
+        return QueryEncoding(vector, (), tuple(prepared.text.split()), "openclip", notes,
+                             encoded_text=prepared.text)
 
     def explain(self, vector, top=4):
         # CLIP dimensions are not named semantic classes.
         return []
 
     def info(self):
+        translation = self.query_translator.info()
         return {"encoder": self.name, "version": self.version, "dim": self.dim,
                 "device": self.device, "model_bytes": self.model_path.stat().st_size,
-                "model": "ViT-B-32", "ready": True, "language": "en"}
+                "model": "ViT-B-32", "ready": True,
+                "language": "zh,en" if translation["ready"] else "en",
+                "query_translation": translation}
 
 
 class OpenClipFeatureExtractor:

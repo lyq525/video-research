@@ -1,0 +1,3 @@
+# Optional local Chinese query translation; no Transformers or extra GPU model.
+ctranslate2==4.8.0
+sentencepiece==0.2.1

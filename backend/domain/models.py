@@ -100,6 +100,7 @@ class QueryEncoding:
     tokens: tuple[str, ...]
     method: str
     notes: tuple[str, ...] = ()
+    encoded_text: str = ""
 
 
 @dataclass(frozen=True)
@@ -143,3 +144,4 @@ class SearchOutcome:
     cached: bool
     query_concepts: tuple[ConceptScore, ...]
     notes: tuple[str, ...] = ()
+    retrieval_query: str = ""

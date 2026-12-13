@@ -92,6 +92,7 @@ class HitOut(BaseModel):
 class SearchOut(BaseModel):
     query: str
     normalized_query: str
+    retrieval_query: str = ""
     mode: str
     alpha: float
     k: int
