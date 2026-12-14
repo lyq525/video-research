@@ -1,5 +1,7 @@
 # 视界 VidScope
 
+2026-12-14：[当前课程报告与架构分析](docs/REPORT.md)已按真实 OpenCLIP、中英文检索与最新测试更新；不沿用旧概念模型的准确率和四人分工。成员学号与最终提交 Word 不随代码公开。
+
 2026-12-11：[本地上传处理、项目环境与模型准备说明](docs/LOCAL_VIDEO_PROCESSING.md)。真实后端地址为 `http://127.0.0.1:8000`，3217 端口仅用于模拟界面。
 
 2026-12-08 代码补齐：[各成员完成情况、离线演示及剩余验收](docs/OFFLINE_CODE_HANDOFF.md)。可先在 frontend 运行 npm run demo 查看明确标记的模拟界面；真实 API/模型环境仍待准备。
